@@ -1,0 +1,223 @@
+@font-face {
+  font-family: "BIZ UDPGothic";
+  src: local("BIZ UDPGothic"), local("BIZUDPGothic-Regular"),
+       url(fonts/BIZUDPGothic-Regular.subset.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "BIZ UDPGothic";
+  src: local("BIZ UDPGothic Bold"), local("BIZUDPGothic-Bold"),
+       url(fonts/BIZUDPGothic-Bold.subset.woff2) format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --red: #c4122f;
+  --red-dark: #7d0a1e;
+  --pink: #f48fb1;
+  --green: #0f4a35;
+  --green-dark: #05271a;
+  --ink: #0f3b2b;
+  --cloth: #f5f6f6;
+  --white: #ffffff;
+  --gap: 10px;
+  --col: 760px;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 12px;
+}
+
+body {
+  margin: 0;
+  background-color: var(--green);
+  color: var(--ink);
+  font-family: "BIZ UDPGothic", sans-serif;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+a { color: var(--red-dark); text-underline-offset: 0.18em; }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+h1, h2, h3, p, ul, ol { margin-top: 0; }
+
+.knit { display: block; width: 100%; height: auto; background: var(--red); }
+
+/* 白い布を縫いつけた面。四隅に赤い糸の × */
+.patch {
+  position: relative;
+  width: calc(100% - 2 * var(--gap));
+  max-width: var(--col);
+  margin: 0 auto 28px;
+  padding: 30px 24px 34px;
+  background:
+    url(img/x.svg) left 8px top 8px / 20px no-repeat,
+    url(img/x.svg) right 8px top 8px / 20px no-repeat,
+    url(img/x.svg) left 8px bottom 8px / 20px no-repeat,
+    url(img/x.svg) right 8px bottom 8px / 20px no-repeat,
+    var(--cloth);
+  box-shadow: 0 6px 0 var(--green-dark);
+}
+.patch > :last-child { margin-bottom: 0; }
+
+/* ---- 見出し ---- */
+.event { margin-top: -14px; }
+.event .org { margin-bottom: 2px; font-size: 0.9rem; }
+.event h1 { margin-bottom: 8px; font-size: 1.8rem; line-height: 1.25; }
+.event .when { margin-bottom: 2px; font-size: 1.2rem; font-weight: 700; line-height: 1.4; }
+.event .time { display: inline-block; font-size: 1.15em; }
+.event .where { margin-bottom: 8px; line-height: 1.45; }
+.event .where b { font-size: 1.15rem; }
+.event .walk { display: inline-block; }
+.event .free { margin-bottom: 0; font-size: 0.95rem; }
+
+.marks {
+  display: none;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.marks .f { fill: var(--ink); stroke: none; }
+
+/* ---- ページ内の行き先 ---- */
+.jump {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: calc(100% - 2 * var(--gap));
+  max-width: var(--col);
+  margin: 0 auto 30px;
+}
+.jump a,
+.btn {
+  position: relative;
+  display: block;
+  padding: 12px 20px;
+  background: var(--red);
+  color: var(--white);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+  box-shadow: 0 5px 0 var(--red-dark);
+}
+.jump a::after,
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+.jump a:focus-visible { outline-color: var(--white); }
+.jump a:active,
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--red-dark); }
+
+/* ---- 各セクション ---- */
+h2 { margin-bottom: 16px; font-size: 1.4rem; line-height: 1.3; }
+h2 span {
+  position: relative;
+  display: inline-block;
+  padding: 8px 18px;
+  background: var(--red);
+  color: var(--white);
+  box-shadow: 0 4px 0 var(--red-dark);
+}
+h2 span::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+h3 { margin-bottom: 4px; font-size: 1.25rem; line-height: 1.4; }
+
+.small { font-size: 0.88rem; }
+
+.odai {
+  margin-bottom: 14px;
+  padding-left: 1.3em;
+  list-style: square;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.odai li { margin-bottom: 10px; }
+.odai li::marker { color: var(--red); }
+.free-make {
+  display: inline-block;
+  padding: 4px 14px;
+  border: 2px dashed var(--red);
+  color: var(--red-dark);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* ---- ゲーム ---- */
+.game { padding: 20px 0 22px; border-top: 3px dashed var(--red); }
+.game:first-child { padding-top: 6px; border-top: 0; }
+.game:last-child { padding-bottom: 0; }
+.game p { margin-bottom: 8px; }
+.game .by { font-size: 0.92rem; }
+.game .facts { font-weight: 700; }
+.game .origin,
+.game .note,
+.game .credit { font-size: 0.88rem; }
+
+.play {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 16px 0 14px;
+}
+.btn { display: inline-block; }
+.btn.sub {
+  background: var(--white);
+  color: var(--red-dark);
+  box-shadow: 0 5px 0 var(--red-dark);
+  outline: 2px solid var(--red-dark);
+  outline-offset: -2px;
+}
+.btn.sub::after { border-color: rgba(125, 10, 30, 0.5); }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---- コミュニティ ---- */
+.perks { margin-bottom: 16px; padding-left: 1.3em; list-style: square; }
+.perks li { margin-bottom: 4px; }
+.perks li::marker { color: var(--red); }
+#join h3 { margin-top: 8px; }
+
+/* ---- フッター ---- */
+.bottom { margin-top: 10px; background: var(--green); color: var(--cloth); }
+.bottom .knit { background: var(--green); }
+.bottom p { margin: 0; padding: 16px 16px 30px; font-size: 0.88rem; text-align: center; }
+
+/* ---- 広い画面（タブレット・PC・プロジェクター） ---- */
+@media (min-width: 700px) {
+  :root { --gap: 24px; }
+  .patch { padding: 34px 36px 38px; }
+  .event { padding-right: 220px; }
+  .marks {
+    display: block;
+    position: absolute;
+    top: 34px;
+    right: 40px;
+    width: 150px;
+  }
+  .jump { flex-direction: row; }
+  .jump a { flex: 1; text-align: center; }
+}
+
+@media (min-width: 1000px) {
+  html { font-size: 20px; }
+  .event h1 { font-size: 2rem; }
+}

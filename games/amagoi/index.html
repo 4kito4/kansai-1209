@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>あまごいガエルの雨粒キャッチ（当日版）</title>
+    <link rel="icon" href="data:,">
+    <style>
+        /* 書体は原作と同じ M PLUS Rounded 1c。外から読み込まず、使う字だけを同じフォルダに置いた */
+        @font-face {
+            font-family: 'M PLUS Rounded 1c';
+            src: url(fonts/MPLUSRounded1c-Medium.subset.woff2) format('woff2');
+            font-weight: 500;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'M PLUS Rounded 1c';
+            src: url(fonts/MPLUSRounded1c-ExtraBold.subset.woff2) format('woff2');
+            font-weight: 800;
+            font-display: swap;
+        }
+
+        /* 原作は見た目を Tailwind（CDN）で付けていた。通信が無くても崩れないよう、使っていた値をここに書き写した */
+        *, ::before, ::after { box-sizing: border-box; border: 0 solid #e5e7eb; }
+        html { line-height: 1.5; -webkit-text-size-adjust: 100%; }
+        h1, h2, p { margin: 0; font-size: inherit; font-weight: inherit; }
+        button {
+            margin: 0; padding: 0; background: transparent; color: inherit; cursor: pointer;
+            font-family: inherit; font-size: 100%; font-weight: inherit; line-height: inherit;
+            -webkit-appearance: button;
+        }
+        .hidden { display: none !important; }
+        .opacity-0 { opacity: 0; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f172a; /* tailwind slate-900 */
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            font-weight: 500;
+            overflow: hidden; /* 防止スクロール */
+            touch-action: none; /* スワイプ時のブラウザ挙動を無効化 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh; /* スマホでアドレスバーの下にカエルが隠れないように */
+        }
+
+        #field {
+            position: relative;
+            width: 100%;
+            max-width: 450px; /* スマホライクなサイズ感 */
+            height: 100vh;
+            height: 100dvh;
+            max-height: 800px;
+            flex: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1e293b 0%, #334155 100%);
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* カスタムアニメーション */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-bg {
+            0% { transform: scale(1); opacity: 0.8;}
+            50% { transform: scale(1.05); opacity: 1;}
+            100% { transform: scale(1); opacity: 0.8;}
+        }
+
+        /* ゲーム中の表示 */
+        #hud {
+            position: absolute; top: 0; left: 0; width: 100%; padding: 1rem;
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;
+            pointer-events: none;
+            transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hud-box {
+            background: rgba(255,255,255,0.2);
+            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+            border-radius: 1rem; padding: 0.5rem 1rem;
+            color: #fff; font-weight: 700;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            border-width: 1px; border-color: rgba(255,255,255,0.1);
+        }
+        .hud-label { font-size: 0.875rem; line-height: 1.25rem; color: #bfdbfe; }
+        .hud-value { font-size: 1.5rem; line-height: 2rem; }
+        .lives { display: flex; gap: 0.25rem; }
+        .heart { font-size: 1.5rem; line-height: 2rem; transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1); }
+        .heart.lost { opacity: 0.3; transform: scale(0.75); filter: grayscale(100%); }
+
+        /* スタート画面・ゲームオーバー画面 */
+        .screen {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #start-screen {
+            z-index: 10;
+            background: rgba(15,23,42,0.8);
+            -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+        }
+        #game-over-screen {
+            z-index: 20;
+            background: rgba(15,23,42,0.9);
+            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+        }
+        .title-wrap { text-align: center; margin-bottom: 2rem; }
+        .big-emoji { font-size: 3.75rem; line-height: 1; margin-bottom: 1rem; }
+        .title {
+            font-size: 1.875rem; line-height: 2.25rem; font-weight: 800;
+            color: transparent;
+            background-image: linear-gradient(to right, #93c5fd, #99f6e4);
+            -webkit-background-clip: text; background-clip: text;
+            filter: drop-shadow(0 4px 3px rgba(0,0,0,0.07)) drop-shadow(0 2px 2px rgba(0,0,0,0.06));
+        }
+        .lead { color: #bfdbfe; margin-top: 1rem; font-size: 0.875rem; line-height: 1.25rem; padding: 0 1.5rem; }
+        .big-btn {
+            padding: 1rem 2rem; color: #fff; border-radius: 9999px;
+            font-weight: 700; font-size: 1.25rem; line-height: 1.75rem;
+            border-bottom-width: 4px;
+            transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .big-btn:active { transform: scale(0.95); }
+        #start-btn {
+            background-image: linear-gradient(to bottom, #2dd4bf, #0d9488);
+            box-shadow: 0 0 15px rgba(45,212,191,0.6);
+            border-color: #115e59;
+        }
+        #start-btn:hover { background-image: linear-gradient(to bottom, #5eead4, #14b8a6); }
+        #restart-btn {
+            background-image: linear-gradient(to bottom, #3b82f6, #1d4ed8);
+            box-shadow: 0 0 15px rgba(59,130,246,0.6);
+            border-color: #1e3a8a;
+        }
+        #restart-btn:hover { background-image: linear-gradient(to bottom, #60a5fa, #2563eb); }
+        .over-title {
+            font-size: 2.25rem; line-height: 2.5rem; font-weight: 800; color: #f87171; margin-bottom: 0.5rem;
+            filter: drop-shadow(0 4px 3px rgba(0,0,0,0.07)) drop-shadow(0 2px 2px rgba(0,0,0,0.06));
+        }
+        .result {
+            background: rgba(255,255,255,0.1); border-radius: 1rem; padding: 1.5rem;
+            text-align: center; width: 75%; max-width: 20rem; margin-bottom: 2rem;
+            border-width: 1px; border-color: rgba(255,255,255,0.2);
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+        }
+        .result-label { color: #bfdbfe; font-size: 0.875rem; line-height: 1.25rem; margin-bottom: 0.25rem; }
+        #final-score { font-size: 3rem; line-height: 1; font-weight: 700; color: #fff; }
+
+        /* ここから当日用に足したもの */
+        .sub-btn {
+            margin-top: 1rem; padding: 0.5rem 1rem; color: #bfdbfe;
+            font-size: 0.875rem; text-decoration: underline; text-underline-offset: 0.2em;
+        }
+        .rule-note { margin-top: 0.75rem; color: #bfdbfe; font-size: 0.8rem; }
+        .back { margin-top: 1.25rem; color: #bfdbfe; font-size: 0.8rem; }
+        .back a { color: inherit; }
+        button:focus-visible, a:focus-visible { outline: 3px solid #fde047; outline-offset: 3px; }
+        #credit {
+            position: fixed; left: 0.75rem; bottom: 0.5rem; z-index: 30; margin: 0;
+            max-width: calc(100% - 1.5rem);
+            color: #bfdbfe; font-size: 0.7rem; line-height: 1.4;
+        }
+        #credit a { color: inherit; }
+        body.playing:not(.wide) #credit { display: none; }
+
+        /* 横長の大きな画面（プロジェクター）では、遊ぶ場所を縦いっぱいに広げ、両わきに大きくスコアなどを出す */
+        .side { display: none; }
+        body.wide #field { width: calc(450px * var(--s, 1)); height: calc(800px * var(--s, 1)); max-width: none; max-height: none; }
+        body.wide #game-container { width: 450px; height: 800px; transform: scale(var(--s, 1)); transform-origin: 0 0; }
+        body.wide .side {
+            display: flex; flex: 1; min-width: 0; height: 100%;
+            flex-direction: column; align-items: center; justify-content: center; gap: 1vh;
+            color: #fff; text-align: center; font-weight: 700;
+        }
+        .side-label { color: #bfdbfe; font-size: min(5vh, 3vw); line-height: 1.2; }
+        .side-value { font-size: min(18vh, 10vw); line-height: 1.05; font-variant-numeric: tabular-nums; margin-bottom: 4vh; }
+        .side .lives { font-size: min(9vh, 5vw); line-height: 1.1; }
+        .side .heart { font-size: inherit; line-height: inherit; }
+        .side-help { color: #bfdbfe; font-size: min(3.2vh, 2vw); line-height: 1.6; font-weight: 500; }
+        body.wide #credit { font-size: min(2.6vh, 1.6vw); }
+    </style>
+</head>
+<body>
+
+    <aside class="side" id="side-left" aria-hidden="true">
+        <p class="side-label">SCORE</p>
+        <p class="side-value" id="big-score">0</p>
+        <p class="side-label">LIFE</p>
+        <div class="lives" id="big-lives"></div>
+    </aside>
+
+    <div id="field">
+    <div id="game-container">
+        <!-- キャンバス -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- UIレイヤー: ゲーム中情報 -->
+        <div id="hud" class="opacity-0">
+            <div class="hud-box">
+                <span class="hud-label">SCORE</span><br>
+                <span id="score-display" class="hud-value">0</span>
+            </div>
+            <div class="hud-box" id="time-box">
+                <span class="hud-label" id="time-label">のこり</span><br>
+                <span id="time-display" class="hud-value">60</span>
+            </div>
+            <div class="lives" id="lives-display">
+                <!-- ライフアイコンがJSで挿入されます -->
+            </div>
+        </div>
+
+        <!-- UIレイヤー: スタート画面 -->
+        <div id="start-screen" class="screen">
+            <div class="title-wrap animate-float">
+                <div class="big-emoji">🐸☔</div>
+                <h1 class="title">
+                    あまごいガエルの<br>雨粒キャッチ
+                </h1>
+                <p class="lead">
+                    指をスワイプ（またはマウス移動・← → キー）してカエルを動かそう！<br>
+                    青い雨粒を集めて、雷雲を避けてね！
+                </p>
+            </div>
+            <button id="start-btn" class="big-btn">
+                ゲームスタート
+            </button>
+            <p class="rule-note">1回60秒（当日版のルール）。Enter キーでも始まります。</p>
+            <button id="endless-btn" class="sub-btn">時間制限なしで遊ぶ（原作のルール）</button>
+            <p class="back"><a href="../../index.html">まとめページにもどる</a></p>
+        </div>
+
+        <!-- UIレイヤー: ゲームオーバー画面 -->
+        <div id="game-over-screen" class="screen hidden opacity-0">
+            <div class="big-emoji" id="over-emoji">😵🌧️</div>
+            <h2 class="over-title" id="over-title">GAME OVER</h2>
+            <div class="result">
+                <p class="result-label">最終スコア</p>
+                <p id="final-score">0</p>
+            </div>
+            <button id="restart-btn" class="big-btn">
+                もう一度遊ぶ
+            </button>
+            <button id="title-btn" class="sub-btn">タイトルにもどる</button>
+        </div>
+    </div>
+    </div>
+
+    <aside class="side" id="side-right" aria-hidden="true">
+        <p class="side-label" id="big-time-label">のこり</p>
+        <p class="side-value" id="big-time">60</p>
+        <p class="side-help">マウスか ← → キーで動かす<br>Enter でスタート／F11 で全画面</p>
+    </aside>
+
+    <p id="credit">原作：<a href="https://smamimi57-glitch.github.io/amagoigaeru/">うの さん（Gemini Challenge・2026/05）</a>／当日用に表示を調整</p>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('game-container');
+        const field = document.getElementById('field');
+
+        // UI Elements
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const startBtn = document.getElementById('start-btn');
+        const endlessBtn = document.getElementById('endless-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const titleBtn = document.getElementById('title-btn');
+        const hud = document.getElementById('hud');
+        const scoreDisplay = document.getElementById('score-display');
+        const livesDisplay = document.getElementById('lives-display');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const overEmoji = document.getElementById('over-emoji');
+        const overTitle = document.getElementById('over-title');
+        const timeBox = document.getElementById('time-box');
+        const timeLabel = document.getElementById('time-label');
+        const timeDisplay = document.getElementById('time-display');
+        const bigScore = document.getElementById('big-score');
+        const bigLives = document.getElementById('big-lives');
+        const bigTimeLabel = document.getElementById('big-time-label');
+        const bigTime = document.getElementById('big-time');
+
+        // 当日用の決まり
+        const ROUND_SECONDS = 60;          // 当日版の1回の長さ
+        const STEPS_PER_SECOND = 60;       // 原作は1コマ1歩で、60Hz の画面を前提にした速さ
+        const STEP_MS = 1000 / STEPS_PER_SECOND;
+        const MAX_STEPS_PER_FRAME = 5;
+        const MAX_FRAME_MS = 250;
+        const FIELD_W = 450;               // 原作の遊ぶ場所の最大の大きさ（max-width 450px・max-height 800px）
+        const FIELD_H = 800;
+        const WIDE_MIN_WIDTH = 900;        // これより広い横長の画面をプロジェクター向けの表示にする
+        const WIDE_FIELD_SHARE = 0.5;      // 横長の画面で遊ぶ場所に使う幅の上限（残りは両わきの表示）
+        const KEY_SPEED = 9;               // ← → キーで1歩に動く量
+
+        // Game State
+        let gameState = 'start'; // 'start', 'playing', 'gameover'
+        let mode = 'timed';      // 'timed'（当日版・60秒）, 'endless'（原作のルール）
+        let score = 0;
+        let lives = 3;
+        let frameCount = 0;
+        let animationId;
+        let gameDifficulty = 1;
+        let lastTime = 0;
+        let stepAcc = 0;
+        let shownSecs = -1;
+        const keys = { left: false, right: false };
+
+        // 画面の上の大きさ（canvas の画素数ではなく、原作と同じ単位で数える）
+        const view = { w: FIELD_W, h: FIELD_H, scale: 1 };
+
+        const player = {
+            x: FIELD_W / 2,
+            y: FIELD_H - 80,
+            width: 60,
+            height: 50,
+            targetX: FIELD_W / 2,
+            speed: 0.2 // イーズ速度（滑らかに追従させるため）
+        };
+
+        function isWide() {
+            return window.innerWidth >= WIDE_MIN_WIDTH && window.innerWidth > window.innerHeight;
+        }
+
+        // Size adjustment
+        function resize() {
+            const wide = isWide();
+            document.body.classList.toggle('wide', wide);
+            if (wide) {
+                view.scale = Math.min(window.innerHeight / FIELD_H, (window.innerWidth * WIDE_FIELD_SHARE) / FIELD_W);
+                view.w = FIELD_W;
+                view.h = FIELD_H;
+                document.documentElement.style.setProperty('--s', String(view.scale));
+            } else {
+                view.scale = 1;
+                view.w = container.clientWidth;
+                view.h = container.clientHeight;
+            }
+            // 画面の画素の細かさに合わせて描く（ぼやけないように）
+            const px = (window.devicePixelRatio || 1) * view.scale;
+            canvas.width = Math.round(view.w * px);
+            canvas.height = Math.round(view.h * px);
+            ctx.setTransform(px, 0, 0, px, 0, 0);
+            // 画面の向きや大きさが変わっても、カエルが画面の外に出ないように
+            player.y = view.h - 80;
+            player.x = Math.max(player.width/2, Math.min(view.w - player.width/2, player.x));
+            player.targetX = Math.max(player.width/2, Math.min(view.w - player.width/2, player.targetX));
+            if (gameState !== 'playing') draw();
+        }
+
+        let drops = [];
+        let particles = [];
+        let rainBackground = [];
+
+        window.addEventListener('resize', resize);
+        resize();
+        player.x = view.w / 2;
+        player.targetX = view.w / 2;
+
+        // 背景の雨粒初期化
+        for(let i = 0; i < 100; i++) {
+            rainBackground.push({
+                x: Math.random() * view.w,
+                y: Math.random() * view.h,
+                length: Math.random() * 20 + 10,
+                speed: Math.random() * 10 + 5,
+                opacity: Math.random() * 0.3 + 0.1
+            });
+        }
+
+        function updateLivesDisplay() {
+            for (const box of [livesDisplay, bigLives]) {
+                box.innerHTML = '';
+                for (let i = 0; i < 3; i++) {
+                    const heart = document.createElement('div');
+                    heart.className = i < lives ? 'heart' : 'heart lost';
+                    heart.innerText = '❤️';
+                    box.appendChild(heart);
+                }
+            }
+        }
+
+        function showScore() {
+            scoreDisplay.innerText = score;
+            bigScore.textContent = score;
+        }
+
+        function updateTimeDisplay() {
+            const elapsed = Math.floor(frameCount / STEPS_PER_SECOND);
+            const secs = mode === 'timed' ? Math.max(0, ROUND_SECONDS - elapsed) : elapsed;
+            if (secs === shownSecs) return;
+            shownSecs = secs;
+            timeDisplay.textContent = secs;
+            bigTime.textContent = secs;
+        }
+
+        function handleInput(e) {
+            if (gameState !== 'playing') return;
+            e.preventDefault(); // スクロール防止
+
+            let clientX;
+            if (e.type.includes('touch')) {
+                clientX = e.touches[0].clientX;
+            } else {
+                clientX = e.clientX;
+            }
+
+            // コンテナ内の相対座標を計算（拡大して映しているときも、原作と同じ単位に直す）
+            const rect = container.getBoundingClientRect();
+            const x = (clientX - rect.left) * (view.w / rect.width);
+
+            // 範囲内に制限
+            player.targetX = Math.max(player.width/2, Math.min(view.w - player.width/2, x));
+        }
+
+        // 遊ぶ場所の外（両わき）でマウスを動かしても操作できるように、画面全体で受ける
+        window.addEventListener('mousemove', handleInput);
+        window.addEventListener('touchmove', handleInput, {passive: false});
+        window.addEventListener('touchstart', handleInput, {passive: false});
+
+        // キーボード（← → か A D で動かす。Enter か Space で始める）
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                keys.left = true;
+                e.preventDefault();
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                keys.right = true;
+                e.preventDefault();
+            } else if (e.key === 'Enter' || e.key === ' ') {
+                if (gameState === 'playing') return;
+                // ボタンやリンクに焦点があるときは、そちらの動きに任せる
+                if (e.target.closest && e.target.closest('a, button')) return;
+                e.preventDefault();
+                startGame(gameState === 'start' ? 'timed' : mode);
+            } else if (e.key === 'Escape' && gameState === 'gameover') {
+                showTitle();
+            }
+        });
+        window.addEventListener('keyup', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+        });
+        window.addEventListener('blur', () => { keys.left = false; keys.right = false; });
+
+        function drawFrog() {
+            const x = player.x;
+            const y = player.y;
+            const w = player.width;
+            const h = player.height;
+
+            ctx.save();
+            // 体
+            ctx.fillStyle = '#4ade80'; // emerald green
+            ctx.beginPath();
+            ctx.ellipse(x, y, w/2, h/2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // お腹
+            ctx.fillStyle = '#bbf7d0';
+            ctx.beginPath();
+            ctx.ellipse(x, y + h/6, w/3, h/3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 目玉の土台
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.arc(x - w/3 + 5, y - h/3, w/4, 0, Math.PI * 2);
+            ctx.arc(x + w/3 - 5, y - h/3, w/4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 白目
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(x - w/3 + 5, y - h/3, w/5, 0, Math.PI * 2);
+            ctx.arc(x + w/3 - 5, y - h/3, w/5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 黒目 (動く)
+            ctx.fillStyle = '#1e293b';
+            let eyeOffsetX = (player.targetX - player.x) * 0.05; // 進行方向を見る
+            ctx.beginPath();
+            ctx.arc(x - w/3 + 5 + eyeOffsetX, y - h/3, w/10, 0, Math.PI * 2);
+            ctx.arc(x + w/3 - 5 + eyeOffsetX, y - h/3, w/10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // ほっぺ
+            ctx.fillStyle = 'rgba(248, 113, 113, 0.6)';
+            ctx.beginPath();
+            ctx.arc(x - w/4, y, w/10, 0, Math.PI * 2);
+            ctx.arc(x + w/4, y, w/10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 口
+            ctx.strokeStyle = '#064e3b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (gameState === 'playing') {
+                ctx.arc(x, y, w/6, 0.2, Math.PI - 0.2); // にっこり
+            } else {
+                ctx.arc(x, y + h/4, w/6, Math.PI + 0.2, Math.PI * 2 - 0.2); // しょんぼり
+            }
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawDrop(drop) {
+            ctx.save();
+            ctx.translate(drop.x, drop.y);
+
+            if (drop.type === 'rain' || drop.type === 'golden') {
+                // しずくの形
+                ctx.fillStyle = drop.type === 'golden' ? '#fbbf24' : '#60a5fa'; // amber-400 or blue-400
+                ctx.shadowColor = drop.type === 'golden' ? '#fcd34d' : '#93c5fd';
+                ctx.shadowBlur = 10 * view.scale * (window.devicePixelRatio || 1); // 拡大しても原作と同じぼかしに見えるように
+
+                ctx.beginPath();
+                ctx.moveTo(0, -drop.radius * 1.5);
+                ctx.bezierCurveTo(drop.radius, -drop.radius * 0.5, drop.radius, drop.radius, 0, drop.radius);
+                ctx.bezierCurveTo(-drop.radius, drop.radius, -drop.radius, -drop.radius * 0.5, 0, -drop.radius * 1.5);
+                ctx.fill();
+            } else if (drop.type === 'danger') {
+                // 雷雲
+                ctx.fillStyle = '#64748b'; // slate-500
+                ctx.shadowColor = '#000';
+                ctx.shadowBlur = 5 * view.scale * (window.devicePixelRatio || 1);
+
+                // 雲
+                ctx.beginPath();
+                ctx.arc(0, 0, drop.radius, 0, Math.PI * 2);
+                ctx.arc(-drop.radius*0.8, drop.radius*0.2, drop.radius*0.8, 0, Math.PI * 2);
+                ctx.arc(drop.radius*0.8, drop.radius*0.2, drop.radius*0.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 雷
+                ctx.fillStyle = '#fef08a'; // yellow-200
+                ctx.beginPath();
+                ctx.moveTo(-5, drop.radius * 0.5);
+                ctx.lineTo(5, drop.radius * 0.5);
+                ctx.lineTo(0, drop.radius * 1.2);
+                ctx.lineTo(8, drop.radius * 1.0);
+                ctx.lineTo(-2, drop.radius * 2.0);
+                ctx.lineTo(2, drop.radius * 1.4);
+                ctx.lineTo(-6, drop.radius * 1.5);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function spawnDrop() {
+            let type = 'rain';
+            let radius = 12;
+            const rand = Math.random();
+
+            // 難易度に応じて危険物の出現率アップ
+            const dangerChance = Math.min(0.15 + (gameDifficulty * 0.02), 0.4);
+            const goldenChance = 0.05;
+
+            if (rand < dangerChance) {
+                type = 'danger';
+                radius = 16;
+            } else if (rand < dangerChance + goldenChance) {
+                type = 'golden';
+                radius = 14;
+            }
+
+            drops.push({
+                x: Math.random() * (view.w - radius * 2) + radius,
+                y: -30,
+                radius: radius,
+                type: type,
+                speed: (Math.random() * 3 + 3) * (1 + gameDifficulty * 0.1),
+                markedForDeletion: false
+            });
+        }
+
+        function createParticles(x, y, color) {
+            for(let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 1.0,
+                    color: color
+                });
+            }
+        }
+
+        function update() {
+            if (gameState !== 'playing') return;
+
+            // 時間経過で難易度上昇
+            frameCount++;
+            if (frameCount % 600 === 0) { // 約10秒ごと
+                gameDifficulty++;
+            }
+
+            // 当日版は60秒で終わり
+            if (mode === 'timed' && frameCount >= ROUND_SECONDS * STEPS_PER_SECOND) {
+                updateTimeDisplay();
+                endGame('time');
+                return;
+            }
+            updateTimeDisplay();
+
+            // アイテム生成
+            const spawnRate = Math.max(15, 40 - gameDifficulty * 2); // 生成間隔を短くする
+            if (frameCount % Math.floor(spawnRate) === 0) {
+                spawnDrop();
+            }
+
+            // キーボードで動かす
+            if (keys.left !== keys.right) {
+                const dir = keys.right ? 1 : -1;
+                player.targetX = Math.max(player.width/2, Math.min(view.w - player.width/2, player.targetX + dir * KEY_SPEED));
+            }
+
+            // プレイヤー移動（イージングで滑らかに）
+            player.x += (player.targetX - player.x) * player.speed;
+
+            // 背景の雨更新
+            rainBackground.forEach(r => {
+                r.y += r.speed;
+                if(r.y > view.h) {
+                    r.y = -r.length;
+                    r.x = Math.random() * view.w;
+                }
+            });
+
+            // アイテムの更新と当たり判定
+            for (let i = drops.length - 1; i >= 0; i--) {
+                let drop = drops[i];
+                drop.y += drop.speed;
+
+                // 画面外
+                if (drop.y > view.h + 30) {
+                    drop.markedForDeletion = true;
+                }
+
+                // 当たり判定 (円の衝突)
+                const dx = drop.x - player.x;
+                // 見た目に合わせて当たり判定のY座標を少し調整（カエルの頭部付近）
+                const dy = drop.y - (player.y - player.height/4);
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < drop.radius + player.width/2.5) {
+                    drop.markedForDeletion = true;
+
+                    if (drop.type === 'rain') {
+                        score += 10;
+                        createParticles(drop.x, drop.y, '#60a5fa');
+                    } else if (drop.type === 'golden') {
+                        score += 50;
+                        createParticles(drop.x, drop.y, '#fbbf24');
+                    } else if (drop.type === 'danger') {
+                        lives--;
+                        updateLivesDisplay();
+                        createParticles(drop.x, drop.y, '#fef08a');
+
+                        // 画面揺れエフェクト
+                        field.style.transform = 'translate(5px, 5px)';
+                        setTimeout(() => field.style.transform = 'translate(-5px, -5px)', 50);
+                        setTimeout(() => field.style.transform = 'translate(0, 0)', 100);
+
+                        if (lives <= 0) {
+                            endGame('lives');
+                        }
+                    }
+                    showScore();
+                }
+            }
+
+            drops = drops.filter(drop => !drop.markedForDeletion);
+
+            // パーティクル更新
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.05;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function draw() {
+            // 背景クリア (わずかに透過して軌跡を残す)
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.6)';
+            ctx.fillRect(0, 0, view.w, view.h);
+
+            // 背景の雨
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            rainBackground.forEach(r => {
+                ctx.moveTo(r.x, r.y);
+                ctx.lineTo(r.x, r.y + r.length);
+            });
+            ctx.stroke();
+
+            // アイテム描画
+            drops.forEach(drawDrop);
+
+            // パーティクル描画
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1.0;
+
+            // プレイヤー描画
+            drawFrog();
+        }
+
+        // 画面の書き換えの速さ（60Hz・120Hz など）によらず、原作の 60Hz と同じ速さで進める
+        function gameLoop(now) {
+            if (lastTime === 0) lastTime = now;
+            stepAcc += Math.min(now - lastTime, MAX_FRAME_MS);
+            lastTime = now;
+            let steps = 0;
+            // 1.5ms の余裕は、60Hz の画面で1コマに1歩ずつ進めるため（コマの間隔のゆれを吸収する）
+            while (stepAcc + 1.5 >= STEP_MS && steps < MAX_STEPS_PER_FRAME) {
+                update();
+                stepAcc -= STEP_MS;
+                steps++;
+            }
+            if (steps === MAX_STEPS_PER_FRAME) stepAcc = 0;
+            if (steps > 0) draw();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function startGame(nextMode) {
+            // 状態リセット
+            mode = nextMode;
+            score = 0;
+            lives = 3;
+            frameCount = 0;
+            gameDifficulty = 1;
+            drops = [];
+            particles = [];
+            player.x = view.w / 2;
+            player.targetX = view.w / 2;
+            gameState = 'playing';
+            document.body.classList.add('playing');
+
+            // UI更新
+            showScore();
+            updateLivesDisplay();
+            shownSecs = -1;
+            timeLabel.textContent = bigTimeLabel.textContent = mode === 'timed' ? 'のこり' : 'けいか';
+            timeBox.classList.toggle('hidden', mode !== 'timed');
+            updateTimeDisplay();
+
+            // 画面切り替え
+            startScreen.classList.add('opacity-0');
+            gameOverScreen.classList.add('opacity-0');
+            setTimeout(() => {
+                startScreen.classList.add('hidden');
+                gameOverScreen.classList.add('hidden');
+                hud.classList.remove('opacity-0');
+            }, 500);
+
+            // 古いループがあれば停止
+            if (animationId) cancelAnimationFrame(animationId);
+            lastTime = 0;
+            stepAcc = STEP_MS;
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function endGame(reason) {
+            gameState = 'gameover';
+            document.body.classList.remove('playing');
+            finalScoreDisplay.innerText = score;
+            if (reason === 'time') {
+                overEmoji.textContent = '🐸☔';
+                overTitle.textContent = 'TIME UP';
+            } else {
+                overEmoji.textContent = '😵🌧️';
+                overTitle.textContent = 'GAME OVER';
+            }
+
+            // UI表示
+            hud.classList.add('opacity-0');
+            gameOverScreen.classList.remove('hidden');
+            // 少し遅らせてフェードイン
+            setTimeout(() => {
+                gameOverScreen.classList.remove('opacity-0');
+            }, 50);
+        }
+
+        function showTitle() {
+            gameState = 'start';
+            drops = [];
+            particles = [];
+            gameOverScreen.classList.add('hidden', 'opacity-0');
+            startScreen.classList.remove('hidden');
+            setTimeout(() => startScreen.classList.remove('opacity-0'), 50);
+        }
+
+        // 初期描画だけしておく（背景用）
+        updateLivesDisplay();
+        draw();
+
+        // イベントリスナー
+        startBtn.addEventListener('click', () => startGame('timed'));
+        endlessBtn.addEventListener('click', () => startGame('endless'));
+        restartBtn.addEventListener('click', () => startGame(mode));
+        titleBtn.addEventListener('click', showTitle);
+
+    </script>
+</body>
+</html>

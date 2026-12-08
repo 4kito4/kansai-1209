@@ -1,0 +1,26 @@
+[
+  {
+    "title": "あまごいガエルの雨粒キャッチ",
+    "handle": "うの_東北芸術工科大学",
+    "credit_name": "うの",
+    "posted": "2026/05",
+    "how_to_play": "カエルを左右に動かして青い雨粒を集め、雷雲をよけます。雷雲に3回当たるとおしまい。スマホは指でなぞり、パソコンはマウスか ← → キーで動かします。",
+    "players": "1人ずつ交代",
+    "minutes": "1回60秒（当日版）",
+    "url": "https://smamimi57-glitch.github.io/amagoigaeru/",
+    "improved": "games/amagoi/index.html",
+    "verified": true
+  },
+  {
+    "title": "反射神経ゲーム",
+    "handle": "うの_東北芸術工科大学",
+    "credit_name": "うの",
+    "posted": "2026/07",
+    "how_to_play": "認知バイアスを使った反射神経ゲーム。1回でもミスしたら、その場でゲームオーバーです。",
+    "players": "1人ずつ交代",
+    "minutes": "1ミスで終わるので短め",
+    "url": "https://share.gemini.google/VMJ8NKp4wcH7",
+    "note": "Gemini の共有ページで開きます。はじめに確認の画面が出ます。",
+    "verified": true
+  }
+]
