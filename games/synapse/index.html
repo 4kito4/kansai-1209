@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SYNAPSE HACKER - 脳髄錯乱 -（当日版）</title>
+    <link rel="icon" href="data:,">
+    <script src="Tone.js"></script>
+    <style>
+        @font-face {
+            font-family: 'Noto Sans JP';
+            src: url(fonts/NotoSansJP-Bold.subset.woff2) format('woff2');
+            font-weight: 700;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Noto Sans JP';
+            src: url(fonts/NotoSansJP-Black.subset.woff2) format('woff2');
+            font-weight: 900;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Orbitron';
+            src: url(fonts/Orbitron-wght.ttf) format('truetype');
+            font-weight: 400 900;
+            font-display: swap;
+        }
+
+        :root {
+            /* Cyberpunk / Gaming Neon Colors */
+            --game-red: #ff003c;
+            --game-blue: #00e5ff;
+            --game-green: #39ff14;
+            --game-yellow: #ffee00;
+            --bg-dark: #0a0a0c;
+            --cyber-cyan: #0ff;
+            --text-light: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            touch-action: manipulation;
+            overflow: hidden;
+            /* Cyber Grid Background */
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            background-position: center center;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Solid Text Colors with Neon Glow */
+        .game-color-red { color: var(--game-red); text-shadow: 0 0 10px rgba(255, 0, 60, 0.7); }
+        .game-color-blue { color: var(--game-blue); text-shadow: 0 0 10px rgba(0, 229, 255, 0.7); }
+        .game-color-green { color: var(--game-green); text-shadow: 0 0 10px rgba(57, 255, 20, 0.7); }
+        .game-color-yellow { color: var(--game-yellow); text-shadow: 0 0 10px rgba(255, 238, 0, 0.7); }
+
+        /* Sharp Cyber Buttons */
+        .btn-base {
+            background: rgba(10, 10, 12, 0.8);
+            border: 2px solid;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.1s ease;
+        }
+        
+        .btn-base::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.3s ease;
+        }
+        .btn-base:active::before { left: 100%; }
+
+        .btn-color-red { border-color: var(--game-red); color: var(--game-red); box-shadow: 0 0 15px rgba(255, 0, 60, 0.3) inset; }
+        .btn-color-blue { border-color: var(--game-blue); color: var(--game-blue); box-shadow: 0 0 15px rgba(0, 229, 255, 0.3) inset; }
+        .btn-color-green { border-color: var(--game-green); color: var(--game-green); box-shadow: 0 0 15px rgba(57, 255, 20, 0.3) inset; }
+        .btn-color-yellow { border-color: var(--game-yellow); color: var(--game-yellow); box-shadow: 0 0 15px rgba(255, 238, 0, 0.3) inset; }
+
+        .btn-color-red:active { background: rgba(255, 0, 60, 0.2); box-shadow: 0 0 20px rgba(255, 0, 60, 0.6) inset; transform: scale(0.95); }
+        .btn-color-blue:active { background: rgba(0, 229, 255, 0.2); box-shadow: 0 0 20px rgba(0, 229, 255, 0.6) inset; transform: scale(0.95); }
+        .btn-color-green:active { background: rgba(57, 255, 20, 0.2); box-shadow: 0 0 20px rgba(57, 255, 20, 0.6) inset; transform: scale(0.95); }
+        .btn-color-yellow:active { background: rgba(255, 238, 0, 0.2); box-shadow: 0 0 20px rgba(255, 238, 0, 0.6) inset; transform: scale(0.95); }
+
+        /* General UI Panels - Terminal style */
+        .ui-panel {
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--cyber-cyan);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .ui-panel::after {
+            content: '';
+            position: absolute;
+            top: -1px; left: -1px;
+            width: 10px; height: 10px;
+            border-top: 2px solid var(--cyber-cyan);
+            border-left: 2px solid var(--cyber-cyan);
+        }
+        .ui-panel::before {
+            content: '';
+            position: absolute;
+            bottom: -1px; right: -1px;
+            width: 10px; height: 10px;
+            border-bottom: 2px solid var(--cyber-cyan);
+            border-right: 2px solid var(--cyber-cyan);
+        }
+
+        .primary-btn {
+            background: transparent;
+            color: var(--cyber-cyan);
+            border: 2px solid var(--cyber-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.1s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2) inset, 0 0 10px rgba(0, 255, 255, 0.2);
+        }
+        .primary-btn:active {
+            background: var(--cyber-cyan);
+            color: #000;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.8);
+            transform: scale(0.98);
+        }
+
+        /* Animations */
+        @keyframes pulse-alert {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 0, 60, 0.5); opacity: 1; }
+            50% { box-shadow: 0 0 30px rgba(255, 0, 60, 0.9); opacity: 0.8; }
+        }
+        .pulse-alert { animation: pulse-alert 0.3s infinite; }
+
+        @keyframes glitch-shake {
+            0% { transform: translate(0) }
+            20% { transform: translate(-5px, 5px) }
+            40% { transform: translate(-5px, -5px) }
+            60% { transform: translate(5px, 5px) }
+            80% { transform: translate(5px, -5px) }
+            100% { transform: translate(0) }
+        }
+        .shake { animation: glitch-shake 0.2s cubic-bezier(.36,.07,.19,.97) both; }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-30px) scale(1.2); }
+        }
+        .score-popup {
+            position: absolute;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            pointer-events: none;
+            text-shadow: 0 0 5px currentColor;
+            animation: floatUp 0.5s ease-out forwards;
+        }
+        .score-popup.correct { color: var(--game-green); }
+        .score-popup.wrong { color: var(--game-red); }
+
+        .color-btn.disabled { opacity: 0.3; pointer-events: none; filter: grayscale(80%); }
+        
+        .screen { transition: opacity 0.2s ease-in-out; }
+        .hidden-screen {
+            opacity: 0; pointer-events: none; position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+        }
+        .active-screen {
+            opacity: 1; pointer-events: auto; position: relative; z-index: 10;
+        }
+        
+        @keyframes cyber-countdown {
+            0% { transform: scale(2); opacity: 0; filter: blur(10px); }
+            20% { transform: scale(1); opacity: 1; filter: blur(0px); }
+            80% { transform: scale(1); opacity: 1; filter: blur(0px); }
+            100% { transform: scale(0.5); opacity: 0; filter: blur(5px); }
+        }
+        .anim-countdown {
+            animation: cyber-countdown 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Time Bar Animation */
+        .time-bar-danger {
+            background-color: var(--game-red) !important;
+            box-shadow: 0 0 15px var(--game-red);
+            animation: pulse-alert 0.2s infinite;
+        }
+        
+        /* Scanline overlay */
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1));
+            background-size: 100% 4px;
+            pointer-events: none; z-index: 9999; opacity: 0.3;
+        }
+
+        /* ここから下は、原作が Tailwind の CDN で付けていた値の書き写し（当日版） */
+        *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e5e7eb; }
+        html { line-height: 1.5; -webkit-text-size-adjust: 100%; tab-size: 4; }
+        body { margin: 0; line-height: inherit; }
+        h1, h2 { font-size: inherit; font-weight: inherit; }
+        h1, h2, p { margin: 0; }
+        strong { font-weight: bolder; }
+        button { font-family: inherit; font-size: 100%; font-weight: inherit; line-height: inherit; color: inherit; margin: 0; padding: 0; text-transform: none; -webkit-appearance: button; background-color: transparent; background-image: none; cursor: pointer; }
+        a { color: inherit; }
+        svg { display: block; vertical-align: middle; }
+        [hidden] { display: none; }
+
+        .absolute { position: absolute; }
+        .relative { position: relative; }
+        .inset-0 { inset: 0; }
+        .left-0 { left: 0; }
+        .left-1\/2 { left: 50%; }
+        .left-2 { left: 0.5rem; }
+        .top-0 { top: 0; }
+        .top-1 { top: 0.25rem; }
+        .top-1\/2 { top: 50%; }
+        .z-10 { z-index: 10; }
+        .z-20 { z-index: 20; }
+        .z-50 { z-index: 50; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-5 { margin-bottom: 1.25rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-3 { margin-top: 0.75rem; }
+        .mt-4 { margin-top: 1rem; }
+        .block { display: block; }
+        .inline-block { display: inline-block; }
+        .flex { display: flex; }
+        .grid { display: grid; }
+        .hidden { display: none; }
+        .h-2 { height: 0.5rem; }
+        .h-4 { height: 1rem; }
+        .h-6 { height: 1.5rem; }
+        .h-8 { height: 2rem; }
+        .h-10 { height: 2.5rem; }
+        .h-20 { height: 5rem; }
+        .h-\[1px\] { height: 1px; }
+        .h-full { height: 100%; }
+        .h-screen { height: 100vh; height: 100dvh; }
+        .w-4 { width: 1rem; }
+        .w-6 { width: 1.5rem; }
+        .w-10 { width: 2.5rem; }
+        .w-\[1px\] { width: 1px; }
+        .w-full { width: 100%; }
+        .w-screen { width: 100vw; }
+        .max-w-md { max-width: 28rem; }
+        .flex-grow { flex-grow: 1; }
+        .-translate-x-1\/2 { transform: translateX(-50%); }
+        .-translate-y-1\/2 { transform: translateY(-50%); }
+        .select-none { -webkit-user-select: none; user-select: none; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .flex-col { flex-direction: column; }
+        .items-end { align-items: flex-end; }
+        .items-center { align-items: center; }
+        .items-baseline { align-items: baseline; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-3 { gap: 0.75rem; }
+        .space-x-2 > :not([hidden]) ~ :not([hidden]) { margin-left: 0.5rem; }
+        .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+        .overflow-hidden { overflow: hidden; }
+        .pointer-events-none { pointer-events: none; }
+        .border { border-width: 1px; }
+        .border-2 { border-width: 2px; }
+        .border-b { border-bottom-width: 1px; }
+        .border-l-4 { border-left-width: 4px; }
+        .border-t-4 { border-top-width: 4px; }
+        .border-cyan-800 { border-color: #155e75; }
+        .border-cyan-900\/50 { border-color: rgb(22 78 99 / 0.5); }
+        .border-gray-700 { border-color: #374151; }
+        .border-gray-800 { border-color: #1f2937; }
+        .border-red-500 { border-color: #ef4444; }
+        .border-red-500\/50 { border-color: rgb(239 68 68 / 0.5); }
+        .border-red-900 { border-color: #7f1d1d; }
+        .border-red-900\/50 { border-color: rgb(127 29 29 / 0.5); }
+        .border-l-red-500 { border-left-color: #ef4444; }
+        .border-t-cyan-500 { border-top-color: #06b6d4; }
+        .bg-black\/50 { background-color: rgb(0 0 0 / 0.5); }
+        .bg-black\/80 { background-color: rgb(0 0 0 / 0.8); }
+        .bg-cyan-400 { background-color: #22d3ee; }
+        .bg-cyan-500\/20 { background-color: rgb(6 182 212 / 0.2); }
+        .bg-gray-900 { background-color: #111827; }
+        .bg-red-500 { background-color: #ef4444; }
+        .bg-red-500\/20 { background-color: rgb(239 68 68 / 0.2); }
+        .bg-red-900\/30 { background-color: rgb(127 29 29 / 0.3); }
+        .bg-red-900\/50 { background-color: rgb(127 29 29 / 0.5); }
+        .p-2 { padding: 0.5rem; }
+        .p-4 { padding: 1rem; }
+        .p-5 { padding: 1.25rem; }
+        .p-6 { padding: 1.5rem; }
+        .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .px-8 { padding-left: 2rem; padding-right: 2rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+        .pb-1 { padding-bottom: 0.25rem; }
+        .pb-2 { padding-bottom: 0.5rem; }
+        .pb-6 { padding-bottom: 1.5rem; }
+        .text-left { text-align: left; }
+        .text-center { text-align: center; }
+        .text-\[8px\] { font-size: 0.5rem; }
+        .text-\[10px\] { font-size: 0.625rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-base { font-size: 1rem; line-height: 1.5rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+        .text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+        .text-5xl { font-size: 3rem; line-height: 1; }
+        .text-6xl { font-size: 3.75rem; line-height: 1; }
+        .text-8xl { font-size: 6rem; line-height: 1; }
+        .text-9xl { font-size: 8rem; line-height: 1; }
+        .font-bold { font-weight: 700; }
+        .font-black { font-weight: 900; }
+        .italic { font-style: italic; }
+        .leading-none { line-height: 1; }
+        .leading-relaxed { line-height: 1.625; }
+        .tracking-tighter { letter-spacing: -0.05em; }
+        .tracking-wider { letter-spacing: 0.05em; }
+        .tracking-widest { letter-spacing: 0.1em; }
+        .text-cyan-300 { color: #67e8f9; }
+        .text-cyan-400 { color: #22d3ee; }
+        .text-cyan-500 { color: #06b6d4; }
+        .text-cyan-600 { color: #0891b2; }
+        .text-cyan-700 { color: #0e7490; }
+        .text-gray-300 { color: #d1d5db; }
+        .text-gray-400 { color: #9ca3af; }
+        .text-gray-500 { color: #6b7280; }
+        .text-purple-400 { color: #c084fc; }
+        .text-red-400 { color: #f87171; }
+        .text-red-500 { color: #ef4444; }
+        .text-white { color: #fff; }
+        .text-yellow-400 { color: #facc15; }
+        .opacity-0 { opacity: 0; }
+        .opacity-50 { opacity: 0.5; }
+        .shadow-\[0_0_10px_\#ff003c\] { box-shadow: 0 0 10px #ff003c; }
+        .shadow-\[0_0_10px_rgba\(0\,255\,255\,0\.5\)\] { box-shadow: 0 0 10px rgba(0,255,255,0.5); }
+        .drop-shadow-md { filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.07)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.06)); }
+        .drop-shadow-\[0_0_5px_rgba\(0\,255\,255\,0\.5\)\] { filter: drop-shadow(0 0 5px rgba(0,255,255,0.5)); }
+        .drop-shadow-\[0_0_10px_rgba\(0\,255\,255\,0\.5\)\] { filter: drop-shadow(0 0 10px rgba(0,255,255,0.5)); }
+        .drop-shadow-\[0_0_10px_rgba\(168\,85\,247\,0\.8\)\] { filter: drop-shadow(0 0 10px rgba(168,85,247,0.8)); }
+        .drop-shadow-\[0_0_15px_currentColor\] { filter: drop-shadow(0 0 15px currentColor); }
+        .drop-shadow-\[0_0_15px_rgba\(255\,238\,0\,0\.8\)\] { filter: drop-shadow(0 0 15px rgba(255,238,0,0.8)); }
+        .drop-shadow-\[0_0_20px_rgba\(0\,255\,255\,0\.8\)\] { filter: drop-shadow(0 0 20px rgba(0,255,255,0.8)); }
+        .backdrop-blur-sm { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+        .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+        .transition-opacity { transition-property: opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+        .duration-75 { transition-duration: 75ms; }
+        .duration-200 { transition-duration: 200ms; }
+        .duration-500 { transition-duration: 500ms; }
+        .ease-linear { transition-timing-function: linear; }
+
+        /* 当日版で足したもの */
+        .screen { margin-left: auto; margin-right: auto; }
+        /* 画面が低いとき、ボタンがつぶれたりタイトルが上に切れたりしないよう、スクロールできるようにする */
+        #start-screen, #result-screen { justify-content: safe center; overflow-y: auto; }
+        #start-screen > *, #result-screen > * { flex-shrink: 0; }
+        .key-hint { display: none; position: absolute; top: 0.25rem; right: 0.5rem; font-family: 'Orbitron', sans-serif; font-size: 0.625rem; opacity: 0.7; }
+        .kbd-note { display: none; }
+        .credit { margin-top: 1.25rem; font-size: 0.75rem; line-height: 1.6; color: #9ca3af; }
+        .credit a { color: #67e8f9; text-underline-offset: 2px; }
+        @media (hover: hover) and (pointer: fine) {
+            .key-hint { display: block; }
+            .kbd-note { display: block; margin-top: 0.75rem; font-size: 0.75rem; color: #9ca3af; }
+        }
+        /* プロジェクター（横長で幅 900px 以上）：全体を画面の高さに合わせて大きくする */
+        @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+            html { font-size: 2.3vh; }
+            .credit { position: fixed; left: 1rem; bottom: 1rem; max-width: calc((100vw - 28rem) / 2 - 2rem); margin: 0; text-align: left; }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center relative">
+    <div class="scanlines"></div>
+
+    <!-- Screen 1: Start Screen -->
+    <div id="start-screen" class="screen active-screen w-full max-w-md p-6 flex flex-col items-center justify-center text-center absolute inset-0">
+        <div class="mb-8 relative w-full">
+            <div class="text-xs font-cyber text-cyan-500 tracking-widest mb-1 text-left">SYSTEM.EXEC // V.2.4.0</div>
+            <h1 class="text-5xl font-black mb-2 tracking-tighter italic" style="color: var(--cyber-cyan); text-shadow: 0 0 15px rgba(0,255,255,0.5);">
+                SYNAPSE<br>HACKER
+            </h1>
+            <p class="text-xs font-cyber mt-2 bg-red-900/50 border border-red-500 text-red-400 px-4 py-1 inline-block tracking-widest">WARNING: COGNITIVE LOAD MAX</p>
+        </div>
+        
+        <div class="ui-panel p-5 mb-8 w-full text-left">
+            <h2 class="text-lg font-cyber mb-3 border-b border-cyan-800 pb-1 text-cyan-400">&gt; TUTORIAL_</h2>
+            <p class="mb-4 text-sm leading-relaxed text-gray-300">
+                文字の<span class="text-red-400 border border-red-500/50 bg-red-900/30 px-1">「意味」</span>という視覚情報のバグに騙されるな。<br>
+                出力される文字の<strong class="text-cyan-300 text-base drop-shadow-md">「色」</strong>と一致するコンソールを叩け。
+            </p>
+            <p class="mb-5 text-xs text-red-400 bg-black/50 py-2 px-3 border border-red-900/50 border-l-4 border-l-red-500">
+                [FATAL] 1度のエラーでシステムは強制終了される。
+            </p>
+            <div class="flex justify-between items-center bg-black/50 p-4 border border-cyan-900/50 relative">
+                <div class="text-center">
+                    <span class="text-3xl font-black game-color-red block mb-1">青</span>
+                    <span class="text-[10px] text-gray-400 font-cyber">OUTPUT_VISUAL</span>
+                </div>
+                <svg class="w-6 h-6 text-cyan-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                <div class="text-center">
+                    <div class="w-10 h-10 border-2 border-red-500 bg-red-500/20 mx-auto mb-1 flex items-center justify-center">
+                        <div class="w-4 h-4 bg-red-500 shadow-[0_0_10px_#ff003c]"></div>
+                    </div>
+                    <span class="text-[10px] text-gray-400 font-cyber">INPUT_ACTION</span>
+                </div>
+            </div>
+        </div>
+
+        <button id="start-btn" class="primary-btn font-cyber w-full py-4 px-8 text-xl font-bold tracking-widest relative overflow-hidden">
+            &gt; ENGAGE_SYSTEM
+        </button>
+        <p class="kbd-note">Enter で開始。色のボタンは 1〜4 キーでも押せます。</p>
+
+        <p class="credit">原作：<a href="https://share.gemini.google/VMJ8NKp4wcH7">うの さん</a>（Gemini Challenge・2026/07）／当日用に表示を調整<br><a href="../../index.html">まとめページにもどる</a></p>
+    </div>
+
+    <!-- Screen 2: Game Screen -->
+    <div id="game-screen" class="screen hidden-screen w-full h-full max-w-md p-4 flex flex-col justify-between absolute inset-0">
+        
+        <!-- Countdown Overlay -->
+        <div id="countdown-overlay" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+            <h2 id="countdown-text" class="text-9xl font-cyber font-black text-cyan-400 drop-shadow-[0_0_20px_rgba(0,255,255,0.8)]">3</h2>
+        </div>
+
+        <!-- Header: Time Bar and Score -->
+        <div class="flex flex-col w-full mt-4 px-2 space-y-2">
+            <div class="flex justify-between items-end w-full">
+                <span class="text-[10px] font-cyber text-red-500 tracking-widest">OVERHEAT_GAUGE</span>
+                <div class="flex items-baseline space-x-2">
+                    <span class="text-[10px] font-cyber text-cyan-600">SCORE</span>
+                    <span id="score-display" class="text-2xl font-cyber font-black text-cyan-400 leading-none drop-shadow-[0_0_5px_rgba(0,255,255,0.5)]">0</span>
+                </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-900 h-2 border border-gray-700 relative">
+                <div id="time-bar" class="absolute top-0 left-0 h-full bg-cyan-400 transition-all duration-75 ease-linear w-full shadow-[0_0_10px_rgba(0,255,255,0.5)]"></div>
+            </div>
+        </div>
+
+        <!-- Main Game Area: Target Word -->
+        <div id="target-container" class="flex-grow flex items-center justify-center relative w-full">
+            <div class="absolute w-full h-[1px] bg-cyan-500/20 top-1/2 -translate-y-1/2"></div>
+            <div class="absolute w-[1px] h-full bg-cyan-500/20 left-1/2 -translate-x-1/2"></div>
+            <h2 id="target-word" class="text-8xl font-black tracking-widest select-none relative z-10">赤</h2>
+            <!-- Container for flying score popups -->
+            <div id="popup-container" class="absolute inset-0 pointer-events-none flex items-center justify-center z-20"></div>
+        </div>
+
+        <!-- Multiplier / Combo indicator -->
+        <div class="text-center h-8 mb-4 flex items-center justify-center">
+             <span id="combo-display" class="font-cyber font-bold text-lg tracking-widest opacity-0 transition-opacity duration-200">CHAIN: 2</span>
+        </div>
+
+        <!-- Footer: Color Buttons -->
+        <div id="button-container" class="grid grid-cols-2 gap-3 w-full pb-6 px-2">
+            <!-- Buttons are generated dynamically by JS -->
+        </div>
+    </div>
+
+    <!-- Screen 3: Result Screen -->
+    <div id="result-screen" class="screen hidden-screen w-full h-full max-w-md p-6 flex flex-col items-center justify-center text-center absolute inset-0">
+        <h2 id="result-title" class="text-4xl font-cyber font-black mb-1 text-red-500 tracking-wider">SYSTEM DOWN</h2>
+        <div id="result-subtitle" class="text-xs font-cyber text-red-400 mb-6 bg-red-900/30 px-4 py-1 border border-red-900">CONNECTION LOST</div>
+        
+        <div class="ui-panel p-6 mb-8 w-full relative overflow-hidden border-t-4 border-t-cyan-500">
+            <p class="text-cyan-600 text-xs font-cyber tracking-widest mb-1 text-left">FINAL_SCORE</p>
+            <p id="final-score" class="text-6xl font-cyber font-black text-cyan-400 mb-4 text-left drop-shadow-[0_0_10px_rgba(0,255,255,0.5)]">0</p>
+            
+            <div id="rank-container" class="mb-6 flex justify-between items-end border-b border-cyan-900/50 pb-2 opacity-0 transition-opacity duration-500">
+                <span class="text-xs font-cyber text-gray-500">HACKER_CLASS</span>
+                <span id="rank-display" class="text-5xl font-cyber font-black text-white leading-none">C</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3 text-left">
+                <div class="bg-black/50 p-2 border border-gray-800">
+                    <p class="text-gray-500 text-[10px] font-cyber mb-1">HACK_SUCCESS</p>
+                    <p id="correct-count" class="text-xl font-cyber font-bold game-color-green">0</p>
+                </div>
+                <div class="bg-black/50 p-2 border border-gray-800">
+                    <p class="text-gray-500 text-[10px] font-cyber mb-1">FATAL_ERROR</p>
+                    <p id="wrong-count" class="text-xl font-cyber font-bold game-color-red">0</p>
+                </div>
+            </div>
+            <div class="mt-3 bg-black/50 p-2 border border-gray-800 text-left flex justify-between items-center">
+                <p class="text-gray-500 text-[10px] font-cyber">MAX_CHAIN_LINK</p>
+                <p id="max-combo-count" class="text-xl font-cyber font-bold text-yellow-400">0</p>
+            </div>
+        </div>
+
+        <button id="restart-btn" class="primary-btn font-cyber w-full py-4 px-8 text-lg font-bold tracking-widest">
+            &gt; REBOOT_SYSTEM
+        </button>
+    </div>
+
+    <script type="module">
+        // 当日版：オンラインのランキング（Firebase）は外した。会場の画面のスコア表を使う。
+
+        // --- Game Configuration & Data ---
+        const MAX_TIME = 5.0; // Seconds for the progress bar
+        const BASE_SCORE = 100;
+
+        // Definition of colors used in the game
+        const COLORS = [
+            { id: 'red', name: '赤', cssText: 'game-color-red', btnClass: 'btn-color-red' },
+            { id: 'blue', name: '青', cssText: 'game-color-blue', btnClass: 'btn-color-blue' },
+            { id: 'green', name: '緑', cssText: 'game-color-green', btnClass: 'btn-color-green' },
+            { id: 'yellow', name: '黄', cssText: 'game-color-yellow', btnClass: 'btn-color-yellow' }
+        ];
+
+        // --- State Variables ---
+        let score = 0;
+        let timeLeft = MAX_TIME;
+        let timerInterval = null;
+        let isGameRunning = false;
+        
+        let currentTargetColorId = null;
+        let combo = 0;
+        let maxCombo = 0;
+        let correctAnswers = 0;
+        let wrongAnswers = 0;
+
+        // --- Audio Engine (Tone.js) ---
+        let audioInit = false;
+        const synthBus = new Tone.Volume(-8).toDestination();
+        
+        // カウントダウン等のUI音（矩形波）
+        const uiSynth = new Tone.Synth({
+            oscillator: { type: "square" },
+            envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }
+        }).connect(synthBus);
+
+        // 正解時のサイバー音（三角波・和音）
+        const correctSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "triangle" },
+            envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }
+        }).connect(synthBus);
+
+        // エラー時のディストーション重低音
+        const dist = new Tone.Distortion(0.8).connect(synthBus);
+        const errorSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.05,
+            octaves: 10,
+            oscillator: { type: "sawtooth" },
+            envelope: { attack: 0.01, decay: 0.4, sustain: 0, release: 1.0 }
+        }).connect(dist);
+
+        // システム起動音
+        const bootSynth = new Tone.PolySynth(Tone.FMSynth).connect(synthBus);
+
+        async function initAudio() {
+            if (!audioInit) {
+                await Tone.start();
+                audioInit = true;
+            }
+        }
+
+        // --- DOM Elements ---
+        const screens = {
+            start: document.getElementById('start-screen'),
+            game: document.getElementById('game-screen'),
+            result: document.getElementById('result-screen')
+        };
+        
+        const ui = {
+            startBtn: document.getElementById('start-btn'),
+            restartBtn: document.getElementById('restart-btn'),
+            timeBar: document.getElementById('time-bar'),
+            scoreDisplay: document.getElementById('score-display'),
+            targetWord: document.getElementById('target-word'),
+            buttonContainer: document.getElementById('button-container'),
+            targetContainer: document.getElementById('target-container'),
+            comboDisplay: document.getElementById('combo-display'),
+            popupContainer: document.getElementById('popup-container'),
+            
+            resultTitle: document.getElementById('result-title'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            finalScore: document.getElementById('final-score'),
+            rankContainer: document.getElementById('rank-container'),
+            rankDisplay: document.getElementById('rank-display'),
+            correctCount: document.getElementById('correct-count'),
+            wrongCount: document.getElementById('wrong-count'),
+            maxComboCount: document.getElementById('max-combo-count'),
+
+            countdownOverlay: document.getElementById('countdown-overlay'),
+            countdownText: document.getElementById('countdown-text')
+        };
+
+        function getRandomInt(max) { return Math.floor(Math.random() * max); }
+
+        function shuffleArray(array) {
+            let curId = array.length;
+            while (0 !== curId) {
+                let randId = Math.floor(Math.random() * curId);
+                curId -= 1;
+                let tmp = array[curId];
+                array[curId] = array[randId];
+                array[randId] = tmp;
+            }
+            return array;
+        }
+
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => {
+                s.classList.remove('active-screen');
+                s.classList.add('hidden-screen');
+            });
+            screens[screenName].classList.remove('hidden-screen');
+            screens[screenName].classList.add('active-screen');
+            // 当日版：見えなくなった画面のボタンにフォーカスが残ると、Enter で押されてしまうので外す
+            const active = document.activeElement;
+            if (active && active !== document.body && !screens[screenName].contains(active)) active.blur();
+        }
+
+        async function initGame() {
+            await initAudio();
+            bootSynth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n");
+
+            score = 0;
+            timeLeft = MAX_TIME;
+            combo = 0;
+            maxCombo = 0;
+            correctAnswers = 0;
+            wrongAnswers = 0;
+            isGameRunning = false;
+
+            updateScoreDisplay();
+            updateTimeDisplay();
+            ui.comboDisplay.style.opacity = '0';
+            
+            setupButtons();
+            generateNextTarget();
+            
+            showScreen('game');
+            startCountdown();
+        }
+
+        function startCountdown() {
+            ui.countdownOverlay.classList.remove('hidden');
+            let count = 3;
+            
+            const animateCount = (text, isGo = false) => {
+                ui.countdownText.innerText = text;
+                ui.countdownText.className = `text-8xl font-cyber font-black drop-shadow-[0_0_15px_currentColor] anim-countdown ${isGo ? 'text-game-green' : 'text-cyan-400'}`;
+                ui.countdownText.classList.remove('anim-countdown');
+                void ui.countdownText.offsetWidth;
+                ui.countdownText.classList.add('anim-countdown');
+            };
+
+            animateCount(count);
+            if (audioInit) uiSynth.triggerAttackRelease("C5", "16n");
+
+            const countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    animateCount(count);
+                    if (audioInit) uiSynth.triggerAttackRelease("C5", "16n");
+                } else if (count === 0) {
+                    animateCount("ENGAGE", true);
+                    if (audioInit) uiSynth.triggerAttackRelease("C6", "8n");
+                } else {
+                    clearInterval(countdownInterval);
+                    ui.countdownOverlay.classList.add('hidden');
+                    startGameLoop();
+                }
+            }, 800);
+        }
+
+        function startGameLoop() {
+            isGameRunning = true;
+            const tickRate = 50; 
+            timerInterval = setInterval(() => {
+                // コンボ数に応じて時間の減るスピードが徐々に上がる
+                const speedMultiplier = 1 + Math.min(combo * 0.06, 2.0); 
+                timeLeft -= (tickRate / 1000) * speedMultiplier;
+                
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    endGame('TIME UP');
+                }
+                
+                updateTimeDisplay();
+            }, tickRate);
+        }
+
+        function updateTimeDisplay() {
+            if (!ui.timeBar) return;
+            const percentage = (timeLeft / MAX_TIME) * 100;
+            ui.timeBar.style.width = `${percentage}%`;
+            
+            if (percentage <= 30) {
+                ui.timeBar.classList.add('time-bar-danger');
+                ui.timeBar.classList.remove('bg-cyan-400');
+            } else {
+                ui.timeBar.classList.remove('time-bar-danger');
+                ui.timeBar.classList.add('bg-cyan-400');
+            }
+        }
+
+        function endGame(reason) {
+            isGameRunning = false;
+            clearInterval(timerInterval);
+            
+            const btns = ui.buttonContainer.querySelectorAll('.color-btn');
+            btns.forEach(btn => btn.classList.add('disabled'));
+
+            if (reason === 'MISS') {
+                ui.resultTitle.innerText = 'FATAL ERROR';
+                ui.resultTitle.className = 'text-4xl font-cyber font-black mb-1 game-color-red shake tracking-wider';
+                ui.resultSubtitle.innerText = 'INCORRECT INPUT DETECTED';
+            } else {
+                ui.resultTitle.innerText = 'SYSTEM OVERHEAT';
+                ui.resultTitle.className = 'text-4xl font-cyber font-black mb-1 text-red-500 tracking-wider';
+                ui.resultSubtitle.innerText = 'GAUGE DEPLETED';
+            }
+
+            // Cyberpunk style ranks
+            let rank = 'C';
+            let rankColor = 'text-gray-400';
+            let title = 'CIVILIAN';
+            
+            if (score >= 10000) { rank = 'SSS'; rankColor = 'text-yellow-400 drop-shadow-[0_0_15px_rgba(255,238,0,0.8)]'; title = 'AWAKENED'; } 
+            else if (score >= 5000) { rank = 'SS'; rankColor = 'text-purple-400 drop-shadow-[0_0_10px_rgba(168,85,247,0.8)]'; title = 'ELITE HACKER'; }
+            else if (score >= 2000) { rank = 'S'; rankColor = 'game-color-red'; title = 'HACKER'; }
+            else if (score >= 1000) { rank = 'A'; rankColor = 'game-color-green'; title = 'SOLDIER'; }
+            else if (score >= 500)  { rank = 'B'; rankColor = 'game-color-blue'; title = 'ROOKIE'; }
+
+            ui.rankDisplay.innerHTML = `<div class="flex flex-col items-end"><span class="text-[10px] ${rankColor} mb-1">${title}</span>${rank}</div>`;
+            ui.rankDisplay.className = `text-5xl font-cyber font-black leading-none ${rankColor}`;
+            ui.rankContainer.style.opacity = '0';
+
+            ui.finalScore.innerText = score;
+            ui.correctCount.innerText = correctAnswers;
+            ui.wrongCount.innerText = wrongAnswers;
+            ui.maxComboCount.innerText = maxCombo;
+
+            setTimeout(() => {
+                showScreen('result');
+                setTimeout(() => {
+                    ui.rankContainer.style.opacity = '1';
+                }, 300);
+            }, 600);
+        }
+
+        function setupButtons() {
+            ui.buttonContainer.innerHTML = '';
+            let buttonOrder = shuffleArray([...COLORS]);
+            
+            buttonOrder.forEach((colorObj, index) => {
+                const btn = document.createElement('button');
+                btn.className = `color-btn btn-base h-20 text-xl font-black w-full flex items-center justify-center ${colorObj.btnClass}`;
+                btn.dataset.colorId = colorObj.id;
+
+                // Add a digital label to button
+                const label = document.createElement('span');
+                label.className = "absolute top-1 left-2 text-[8px] font-cyber opacity-50";
+                label.innerText = `ID:${colorObj.id.toUpperCase()}`;
+                btn.appendChild(label);
+
+                // 当日版：キーボードの番号（1〜4）
+                const keyHint = document.createElement('span');
+                keyHint.className = 'key-hint';
+                keyHint.innerText = `[${index + 1}]`;
+                btn.appendChild(keyHint);
+
+                const textNode = document.createTextNode(colorObj.name);
+                btn.appendChild(textNode);
+
+                btn.addEventListener('click', () => handleAnswer(colorObj.id));
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if(isGameRunning) handleAnswer(colorObj.id);
+                });
+
+                ui.buttonContainer.appendChild(btn);
+            });
+        }
+
+        function generateNextTarget() {
+            const wordObj = COLORS[getRandomInt(COLORS.length)];
+            const colorObj = COLORS[getRandomInt(COLORS.length)];
+            
+            ui.targetWord.innerText = wordObj.name;
+            
+            COLORS.forEach(c => ui.targetWord.classList.remove(c.cssText));
+            ui.targetWord.classList.add(colorObj.cssText);
+            
+            // Add a slight glitch effect on generation
+            ui.targetWord.classList.remove('shake');
+            void ui.targetWord.offsetWidth;
+            if(Math.random() > 0.7) ui.targetWord.classList.add('shake');
+            
+            currentTargetColorId = colorObj.id;
+        }
+
+        function handleAnswer(selectedColorId) {
+            if (!isGameRunning) return;
+
+            const isCorrect = selectedColorId === currentTargetColorId;
+
+            if (isCorrect) {
+                // コンボ数に応じてピッチが上がるサイバーな正解音
+                if (audioInit) {
+                    const baseNote = Tone.Frequency("E5").transpose(Math.min(combo, 15));
+                    correctSynth.triggerAttackRelease([baseNote, baseNote.transpose(7)], "16n");
+                }
+
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                correctAnswers++;
+                
+                const pointsEarned = BASE_SCORE + (combo * 10);
+                score += pointsEarned;
+                
+                showScorePopup(`+${pointsEarned}`, true);
+                
+                timeLeft = Math.min(MAX_TIME, timeLeft + 0.8);
+                updateTimeDisplay();
+
+                if (combo >= 2) {
+                    ui.comboDisplay.innerText = `CHAIN: ${combo}`;
+                    ui.comboDisplay.style.opacity = '1';
+                    ui.comboDisplay.className = 'font-cyber font-bold text-lg tracking-widest transition-opacity duration-200';
+                    if (combo < 5) ui.comboDisplay.classList.add('text-cyan-400');
+                    else if (combo < 10) ui.comboDisplay.classList.add('game-color-yellow');
+                    else ui.comboDisplay.classList.add('game-color-red', 'pulse-alert');
+                }
+
+                generateNextTarget();
+            } else {
+                // エラー時のノイズ＆重低音
+                if (audioInit) errorSynth.triggerAttackRelease("C1", "8n");
+
+                combo = 0;
+                wrongAnswers++;
+                
+                showScorePopup("ERR", false);
+                ui.comboDisplay.style.opacity = '0';
+                
+                ui.targetWord.classList.remove('shake');
+                void ui.targetWord.offsetWidth;
+                ui.targetWord.classList.add('shake');
+                
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+                endGame('MISS');
+            }
+            updateScoreDisplay();
+        }
+
+        function updateScoreDisplay() {
+            ui.scoreDisplay.innerText = score;
+        }
+
+        function showScorePopup(text, isCorrect) {
+            const popup = document.createElement('div');
+            popup.className = `score-popup text-2xl ${isCorrect ? 'correct' : 'wrong'}`;
+            popup.innerText = text;
+            
+            const randomX = (Math.random() - 0.5) * 60;
+            popup.style.left = `calc(50% + ${randomX}px)`;
+            popup.style.top = '40%';
+            popup.style.transform = 'translate(-50%, -50%)';
+
+            ui.popupContainer.appendChild(popup);
+
+            setTimeout(() => {
+                if(popup.parentNode) popup.parentNode.removeChild(popup);
+            }, 500);
+        }
+
+        // --- Event Listeners ---
+        ui.startBtn.addEventListener('click', initGame);
+        
+        ui.restartBtn.addEventListener('click', () => {
+            if (audioInit) uiSynth.triggerAttackRelease("F4", "32n");
+            showScreen('start');
+        });
+
+        // 当日版：キーボードで遊べるようにする（プロジェクターにつないだ PC 用）
+        const ANSWER_KEYS = ['1', '2', '3', '4'];
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            const keyIndex = ANSWER_KEYS.indexOf(e.key);
+            if (keyIndex !== -1) {
+                if (!isGameRunning) return;
+                const btn = ui.buttonContainer.querySelectorAll('.color-btn')[keyIndex];
+                if (!btn) return;
+                e.preventDefault();
+                handleAnswer(btn.dataset.colorId);
+                return;
+            }
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            // 遊んでいる間は、マウスで押した色のボタンが Enter・Space で押し直されないようにする
+            if (screens.game.classList.contains('active-screen')) {
+                e.preventDefault();
+                return;
+            }
+            // 見えている画面のボタンやリンクにフォーカスがあるときは、ブラウザの標準の動きにまかせる
+            const focused = e.target.closest ? e.target.closest('button, a') : null;
+            if (focused && focused.closest('.active-screen')) return;
+            e.preventDefault();
+            if (screens.start.classList.contains('active-screen')) {
+                ui.startBtn.click();
+            } else if (screens.result.classList.contains('active-screen')) {
+                ui.restartBtn.click();
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            if (e.key === ' ' && screens.game.classList.contains('active-screen')) e.preventDefault();
+        });
+
+        // Initialize
+        showScreen('start');
+
+    </script>
+
+</body></html>

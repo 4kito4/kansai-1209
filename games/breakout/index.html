@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ブロック崩し（当日版）</title>
+    <link rel="icon" href="data:,">
+    <style>
+        /* 原作の style.css */
+        * { padding: 0; margin: 0; }
+        canvas { background: #eee; display: block; margin: 0 auto; }
+
+        /* ここから当日用に足したもの */
+        html, body { height: 100%; }
+        body {
+            overflow: hidden;
+            touch-action: none; /* 指でパドルを動かすとき、画面がスクロールしないように */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #bar {
+            display: flex; align-items: baseline; gap: 1.2em;
+            width: 100%; justify-content: center;
+            padding: 0.4em 0.8em 0.3em;
+        }
+        #bar h1 { font-size: min(5vh, 7vw); }
+        .stat { color: #0095DD; font-weight: bold; font-size: min(4.5vh, 6vw); }
+        .stat b { font-size: 1.45em; font-variant-numeric: tabular-nums; }
+        #stage { position: relative; }
+        .overlay {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em;
+            background: rgba(238, 238, 238, 0.88);
+            color: #0095DD; text-align: center; font-weight: bold;
+        }
+        .overlay[hidden] { display: none; }
+        #msg { font-size: min(9vh, 8vw); line-height: 1.1; }
+        #final { font-size: min(5vh, 5vw); }
+        #help { font-size: min(3vh, 3.6vw); font-weight: normal; color: #333; }
+        #go {
+            padding: 0.5em 1.6em; border: 0; cursor: pointer;
+            background: #0095DD; color: #fff; font: inherit; font-size: min(5vh, 6vw);
+        }
+        #go:focus-visible, a:focus-visible { outline: 3px solid #333; outline-offset: 3px; }
+        #touch-area { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; color: #777; font-size: 0.9rem; padding: 0 1em; text-align: center; }
+        @media (orientation: landscape) { #touch-area { display: none; } }
+        #credit { width: 100%; padding: 0.3em 0.8em 0.5em; font-size: min(2.4vh, 3.2vw); color: #555; }
+        #credit a { color: inherit; }
+        #bar, #touch-area, #credit { box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<header id="bar">
+    <h1>ブロック崩し</h1>
+    <p class="stat">SCORE <b id="big-score">0</b></p>
+    <p class="stat">LIVES <b id="big-lives">3</b></p>
+</header>
+<div id="stage">
+    <canvas id="myCanvas" width="480" height="320"></canvas>
+    <div class="overlay" id="overlay">
+        <p id="msg">ブロック崩し</p>
+        <p id="final" hidden></p>
+        <button id="go" type="button">スタート</button>
+        <p id="help">← → キー・マウス・指を左右に動かしてパドルを操作<br>Enter キーでも始まります</p>
+    </div>
+</div>
+<p id="touch-area">スマホは、画面のどこでも指を左右に動かすとパドルが動きます</p>
+<p id="credit">原作：<a href="https://shirashoji.github.io/Breakout-game-by-gemini-code-assist/">SHIRASHOJI さん</a>／当日用に表示を調整　<a href="../../index.html">まとめページにもどる</a></p>
+
+<script>
+// ---- ここから下は原作の script.js（当日用に変えたところには説明を書いた） ----
+var canvas = document.getElementById("myCanvas");
+var ctx = canvas.getContext("2d");
+// 原作は canvas の画素数（480×320）をそのまま遊ぶ場所の大きさにしていた。拡大して映すので、同じ値を別に持つ
+var W = 480;
+var H = 320;
+var ballRadius = 10;
+var x = W/2;
+var y = H-30;
+var dx = 2;
+var dy = -2;
+var paddleHeight = 10;
+var paddleWidth = 75;
+var paddleX = (W-paddleWidth)/2;
+var rightPressed = false;
+var leftPressed = false;
+var brickRowCount = 5;
+var brickColumnCount = 3;
+var brickWidth = 75;
+var brickHeight = 20;
+var brickPadding = 10;
+var brickOffsetTop = 30;
+var brickOffsetLeft = 30;
+var score = 0;
+var lives = 3;
+
+var bricks = [];
+function makeBricks() {
+    bricks = [];
+    for(var c=0; c<brickColumnCount; c++) {
+        bricks[c] = [];
+        for(var r=0; r<brickRowCount; r++) {
+            bricks[c][r] = { x: 0, y: 0, status: 1 };
+        }
+    }
+}
+makeBricks();
+
+document.addEventListener("keydown", keyDownHandler, false);
+document.addEventListener("keyup", keyUpHandler, false);
+document.addEventListener("mousemove", mouseMoveHandler, false);
+
+function keyDownHandler(e) {
+    if(e.key == "Right" || e.key == "ArrowRight") {
+        rightPressed = true;
+        e.preventDefault();
+    }
+    else if(e.key == "Left" || e.key == "ArrowLeft") {
+        leftPressed = true;
+        e.preventDefault();
+    }
+    // 当日版：Enter か Space で始める・もう一度遊ぶ（ボタンに焦点があるときはボタンに任せる）
+    else if((e.key == "Enter" || e.key == " ") && state != "playing") {
+        if(e.target.closest && e.target.closest("a, button")) return;
+        e.preventDefault();
+        startGame();
+    }
+}
+
+function keyUpHandler(e) {
+    if(e.key == "Right" || e.key == "ArrowRight") {
+        rightPressed = false;
+    }
+    else if(e.key == "Left" || e.key == "ArrowLeft") {
+        leftPressed = false;
+    }
+}
+
+// 拡大して映しているときも、原作と同じ単位（480×320 の中の位置）に直す
+function toFieldX(clientX) {
+    var rect = canvas.getBoundingClientRect();
+    return (clientX - rect.left) * (W / rect.width);
+}
+
+function mouseMoveHandler(e) {
+    var relativeX = toFieldX(e.clientX);
+    if(relativeX > 0 && relativeX < W) {
+        paddleX = relativeX - paddleWidth/2;
+    }
+}
+
+// 当日版：スマホは画面のどこでも、指を左右に動かすとパドルが付いてくる
+function touchHandler(e) {
+    if(state != "playing") return;
+    e.preventDefault();
+    var relativeX = Math.max(0, Math.min(W, toFieldX(e.touches[0].clientX)));
+    paddleX = relativeX - paddleWidth/2;
+}
+window.addEventListener("touchstart", touchHandler, {passive: false});
+window.addEventListener("touchmove", touchHandler, {passive: false});
+
+function collisionDetection() {
+    for(var c=0; c<brickColumnCount; c++) {
+        for(var r=0; r<brickRowCount; r++) {
+            var b = bricks[c][r];
+            if(b.status == 1) {
+                if(x > b.x && x < b.x+brickWidth && y > b.y && y < b.y+brickHeight) {
+                    dy = -dy;
+                    b.status = 0;
+                    score++;
+                    showStats();
+                    if(score == brickRowCount*brickColumnCount) {
+                        // 原作は alert("YOU WIN, CONGRATS!") のあとページを読み直していた
+                        endGame("YOU WIN, CONGRATS!");
+                    }
+                }
+            }
+        }
+    }
+}
+
+function drawBall() {
+    ctx.beginPath();
+    ctx.arc(x, y, ballRadius, 0, Math.PI*2);
+    ctx.fillStyle = "#0095DD";
+    ctx.fill();
+    ctx.closePath();
+}
+function drawPaddle() {
+    ctx.beginPath();
+    ctx.rect(paddleX, H-paddleHeight, paddleWidth, paddleHeight);
+    ctx.fillStyle = "#0095DD";
+    ctx.fill();
+    ctx.closePath();
+}
+function drawBricks() {
+    for(var c=0; c<brickColumnCount; c++) {
+        for(var r=0; r<brickRowCount; r++) {
+            if(bricks[c][r].status == 1) {
+                var brickX = (r*(brickWidth+brickPadding))+brickOffsetLeft;
+                var brickY = (c*(brickHeight+brickPadding))+brickOffsetTop;
+                bricks[c][r].x = brickX;
+                bricks[c][r].y = brickY;
+                ctx.beginPath();
+                ctx.rect(brickX, brickY, brickWidth, brickHeight);
+                ctx.fillStyle = "#0095DD";
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+    }
+}
+function drawScore() {
+    ctx.font = "16px Arial";
+    ctx.fillStyle = "#0095DD";
+    ctx.fillText("Score: "+score, 8, 20);
+}
+function drawLives() {
+    ctx.font = "16px Arial";
+    ctx.fillStyle = "#0095DD";
+    ctx.fillText("Lives: "+lives, W-65, 20);
+}
+
+// 原作の draw() のうち、絵を描く部分
+function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawBricks();
+    drawBall();
+    drawPaddle();
+    drawScore();
+    drawLives();
+}
+
+// 原作の draw() のうち、動かす部分（1歩ぶん）
+function step() {
+    collisionDetection();
+    if(state != "playing") return;
+
+    if(x + dx > W-ballRadius || x + dx < ballRadius) {
+        dx = -dx;
+    }
+    if(y + dy < ballRadius) {
+        dy = -dy;
+    }
+    else if(y + dy > H-ballRadius) {
+        if(x > paddleX && x < paddleX + paddleWidth) {
+            dy = -dy;
+        }
+        else {
+            lives--;
+            showStats();
+            if(!lives) {
+                // 原作は alert("GAME OVER") のあとページを読み直していた
+                endGame("GAME OVER");
+                return;
+            }
+            else {
+                x = W/2;
+                y = H-30;
+                dx = 3;
+                dy = -3;
+                paddleX = (W-paddleWidth)/2;
+            }
+        }
+    }
+
+    if(rightPressed && paddleX < W-paddleWidth) {
+        paddleX += 7;
+    }
+    else if(leftPressed && paddleX > 0) {
+        paddleX -= 7;
+    }
+
+    x += dx;
+    y += dy;
+}
+
+// ---- ここから当日用に足したもの ----
+var STEPS_PER_SECOND = 60;      // 原作は1コマ1歩で、60Hz の画面を前提にした速さ
+var STEP_MS = 1000 / STEPS_PER_SECOND;
+var MAX_STEPS_PER_FRAME = 5;
+var MAX_FRAME_MS = 250;
+var state = "ready";            // "ready", "playing", "over"
+var lastTime = 0;
+var stepAcc = 0;
+var scale = 1;
+var overlay = document.getElementById("overlay");
+var msg = document.getElementById("msg");
+var finalText = document.getElementById("final");
+var goBtn = document.getElementById("go");
+var bigScore = document.getElementById("big-score");
+var bigLives = document.getElementById("big-lives");
+
+function showStats() {
+    bigScore.textContent = score;
+    bigLives.textContent = lives;
+}
+
+// 画面の空いているところいっぱいに、縦横の比を保って拡大する。画面の画素の細かさに合わせて描く
+function resize() {
+    var stage = document.getElementById("stage");
+    var used = document.getElementById("bar").offsetHeight + document.getElementById("credit").offsetHeight;
+    var minTouch = window.innerHeight > window.innerWidth ? 60 : 0; // 縦長のスマホでは、下に指を置く場所を残す
+    scale = Math.min(window.innerWidth / W, (window.innerHeight - used - minTouch) / H);
+    scale = Math.max(scale, 0.5);
+    var dpr = window.devicePixelRatio || 1;
+    canvas.style.width = (W * scale) + "px";
+    canvas.style.height = (H * scale) + "px";
+    stage.style.width = (W * scale) + "px";
+    canvas.width = Math.round(W * scale * dpr);
+    canvas.height = Math.round(H * scale * dpr);
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    draw();
+}
+window.addEventListener("resize", resize);
+
+// 画面の書き換えの速さ（60Hz・120Hz など）によらず、原作の 60Hz と同じ速さで進める
+function loop(now) {
+    if(lastTime === 0) lastTime = now;
+    stepAcc += Math.min(now - lastTime, MAX_FRAME_MS);
+    lastTime = now;
+    var steps = 0;
+    // 1.5ms の余裕は、60Hz の画面で1コマに1歩ずつ進めるため（コマの間隔のゆれを吸収する）
+    while(stepAcc + 1.5 >= STEP_MS && steps < MAX_STEPS_PER_FRAME && state == "playing") {
+        step();
+        stepAcc -= STEP_MS;
+        steps++;
+    }
+    if(steps === MAX_STEPS_PER_FRAME) stepAcc = 0;
+    draw();
+    if(state == "playing") requestAnimationFrame(loop);
+}
+
+// 原作の「ページの読み直し」と同じ、最初の状態に戻して始める
+function startGame() {
+    x = W/2;
+    y = H-30;
+    dx = 2;
+    dy = -2;
+    paddleX = (W-paddleWidth)/2;
+    score = 0;
+    lives = 3;
+    makeBricks();
+    showStats();
+    draw(); // ブロックの位置を決めてから動かし始める
+    overlay.hidden = true;
+    state = "playing";
+    lastTime = 0;
+    stepAcc = STEP_MS;
+    requestAnimationFrame(loop);
+}
+
+// 原作の alert の代わりに、画面の中に結果を出す
+function endGame(text) {
+    state = "over";
+    msg.textContent = text;
+    finalText.textContent = "スコア " + score;
+    finalText.hidden = false;
+    goBtn.textContent = "もう一度遊ぶ";
+    overlay.hidden = false;
+}
+
+goBtn.addEventListener("click", startGame);
+resize();
+</script>
+
+</body>
+</html>

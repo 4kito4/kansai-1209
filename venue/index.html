@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>会場の画面｜12/9 関西地域イベント</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="venue.css">
+</head>
+<body class="venue">
+<canvas class="knit" data-knit="dotted" width="1080" height="30" aria-hidden="true"></canvas>
+<main class="board">
+  <section class="patch qr-panel" aria-labelledby="qr-title">
+    <h2 id="qr-title"><span id="qr-label">スマホでひらく</span></h2>
+    <canvas id="qr" width="600" height="600" role="img" aria-label="QR コード"></canvas>
+    <p id="qr-name">まとめページ（お題・ゲーム・コミュニティへの入り方）</p>
+    <p id="qr-url"></p>
+    <button type="button" id="qr-home" class="btn sub" hidden>まとめページの QR にもどす</button>
+  </section>
+
+  <section class="patch now" aria-labelledby="now-title">
+    <h2 id="now-title"><span>スマホで今すぐ遊べる</span></h2>
+    <p class="small">ログインなしで開けます。押すと、左にそのゲームの QR が出ます。</p>
+    <ul id="phone-games"></ul>
+  </section>
+
+  <section class="patch score" aria-labelledby="score-title">
+    <h2 id="score-title"><span>その場のスコア</span></h2>
+    <form id="score-form" autocomplete="off">
+      <label class="row">ゲーム
+        <select id="score-game"></select>
+      </label>
+      <div class="row inputs">
+        <label>名前<input id="score-name" maxlength="16" placeholder="ニックネーム"></label>
+        <label>スコア<input id="score-value" type="number" inputmode="numeric" min="0" step="1" required></label>
+        <button type="submit" class="btn">記録</button>
+      </div>
+    </form>
+    <ol id="score-list"></ol>
+    <p class="score-foot">
+      <span class="small">この PC のブラウザにだけ残ります（どこにも送りません）。</span>
+      <button type="button" id="score-reset" class="btn sub">このゲームの記録を消す</button>
+    </p>
+  </section>
+</main>
+<footer class="plan">
+  <p><b>ゲームの時間（19:45〜20:45 の目安）</b>
+    19:45 食べながら待ち画面 ／ 19:50 サイゼリヤ ID マスターでみんなでクイズ ／ 19:55 ここどこ筑波大（全員スマホ）／
+    20:10 Switch と Who is Black Santa? に分かれる ／ 20:35 交代でスコア勝負の決勝</p>
+  <p class="small">学生が自主的に開いている会です。Google の公式サイトではありません。 <a href="../index.html">まとめページ</a></p>
+</footer>
+<!-- games:start -->
+<script type="application/json" id="games-data">
+[
+ {
+  "title": "ここどこ筑波大（偽大学画像混入型ジオゲッサー）",
+  "short": "ここどこ筑波大",
+  "author": "Taiyo",
+  "category": "A",
+  "access": "phone",
+  "url": "https://tsukuba-geoguessr-udontabetaikamos-projects.vercel.app/",
+  "improved": false,
+  "score": false,
+  "pick": true
+ },
+ {
+  "title": "闇もつ鍋",
+  "short": "闇もつ鍋",
+  "author": "Yuto",
+  "category": "A",
+  "access": "phone",
+  "url": "https://yami-motsu-nabe.vercel.app/",
+  "improved": false,
+  "score": false,
+  "pick": true
+ },
+ {
+  "title": "Who is Black Santa? ‐ クリスマス人狼ゲーム",
+  "short": "Who is Black Santa? ‐ クリスマス人狼ゲーム",
+  "author": "れい",
+  "category": "A",
+  "access": "phone",
+  "url": "https://gemini.google.com/share/70e02cf8988e",
+  "improved": false,
+  "score": false,
+  "pick": false
+ },
+ {
+  "title": "SYNAPSE HACKER（かっこいい反射神経ゲーム）",
+  "short": "SYNAPSE HACKER",
+  "author": "うの",
+  "category": "A",
+  "access": "phone",
+  "url": "games/synapse/index.html",
+  "improved": true,
+  "score": true,
+  "pick": true
+ },
+ {
+  "title": "サイゼリヤ ID マスター（サイゼリヤの番号を暗記するカード）",
+  "short": "サイゼリヤ ID マスター",
+  "author": "Tomoaki",
+  "category": "A",
+  "access": "venue",
+  "url": "https://share.gemini.google/sRcccgDmat5Z",
+  "improved": false,
+  "score": false,
+  "pick": false
+ },
+ {
+  "title": "あまごいガエルの雨粒キャッチ",
+  "short": "あまごいガエルの雨粒キャッチ",
+  "author": "うの",
+  "category": "B",
+  "access": "phone",
+  "url": "games/amagoi/index.html",
+  "improved": true,
+  "score": true,
+  "pick": true
+ },
+ {
+  "title": "ブロック崩し",
+  "short": "ブロック崩し",
+  "author": "SHIRASHOJI",
+  "category": "B",
+  "access": "phone",
+  "url": "games/breakout/index.html",
+  "improved": true,
+  "score": true,
+  "pick": true
+ },
+ {
+  "title": "さがえクエスト〜さくらんぼの種飛ばし〜",
+  "short": "さくらんぼの種飛ばし",
+  "author": null,
+  "category": "B",
+  "access": "phone",
+  "url": "games/sagae/index.html",
+  "improved": true,
+  "score": true,
+  "pick": true
+ },
+ {
+  "title": "サンタのゲーム村（Santa's Village Portal DX）",
+  "short": "サンタのゲーム村",
+  "author": "YUMI",
+  "category": "B",
+  "access": "phone",
+  "url": "https://gemini.google.com/share/bed1e14a1717",
+  "improved": false,
+  "score": true,
+  "pick": false
+ },
+ {
+  "title": "Nozy Pop! 3D（3Dシューティングゲーム）",
+  "short": "Nozy Pop! 3D",
+  "author": "まっつー",
+  "category": "B",
+  "access": "phone",
+  "url": "https://matsu1026.github.io/nozy-3d-shooter/",
+  "improved": false,
+  "score": true,
+  "pick": false
+ },
+ {
+  "title": "スイカライクの落ちものパズル",
+  "short": "スイカライクの落ちものパズル",
+  "author": "mototomo009",
+  "category": "B",
+  "access": "phone",
+  "url": "https://g.co/gemini/share/9abce6ebb10a",
+  "improved": false,
+  "score": true,
+  "pick": false
+ },
+ {
+  "title": "Cafe Rush!（バリスタシミュレーター）",
+  "short": "Cafe Rush!",
+  "author": "Shiiiiiiiiii",
+  "category": "B",
+  "access": "login",
+  "url": "https://gemini.google.com/share/bb652204ae4e",
+  "improved": false,
+  "score": true,
+  "pick": false
+ },
+ {
+  "title": "謹賀新年！お正月ゲーム2026",
+  "short": "謹賀新年！お正月ゲーム2026",
+  "author": "れい",
+  "category": "B",
+  "access": "login",
+  "url": "https://gemini.google.com/share/52b0d982d0f5",
+  "improved": false,
+  "score": true,
+  "pick": false
+ },
+ {
+  "title": "勉強タイプ診断",
+  "short": "勉強タイプ診断",
+  "author": "YUMI",
+  "category": "B",
+  "access": "login",
+  "url": "https://share.gemini.google/OWk1WjgSbwG4",
+  "improved": false,
+  "score": false,
+  "pick": false
+ },
+ {
+  "title": "My Moffy",
+  "short": "My Moffy",
+  "author": "PON",
+  "category": "C",
+  "access": "phone",
+  "url": "https://my-moffy.pages.dev/",
+  "improved": false,
+  "score": false,
+  "pick": false
+ },
+ {
+  "title": "Gemini Quest VR",
+  "short": "Gemini Quest VR",
+  "author": "aoi",
+  "category": "C",
+  "access": "phone",
+  "url": "https://share.gemini.google/OH0XaQ5ehDvt",
+  "improved": false,
+  "score": false,
+  "pick": false
+ },
+ {
+  "title": "パーティ会議〜それ本当に買う？〜",
+  "short": "パーティ会議〜それ本当に買う？〜",
+  "author": "ななこ",
+  "category": "C",
+  "access": "venue",
+  "url": "https://share.gemini.google/dovfM0OI4suv",
+  "improved": false,
+  "score": false,
+  "pick": false
+ },
+ {
+  "title": "ワリフリ",
+  "short": "ワリフリ",
+  "author": "しょくどー",
+  "category": "C",
+  "access": "phone",
+  "url": "https://share.gemini.google/2hRTjs3YHJKf",
+  "improved": false,
+  "score": false,
+  "pick": false
+ }
+]
+</script>
+
+<!-- games:end -->
+<script src="../knit.js"></script>
+<script src="qrcode.js"></script>
+<script src="venue.js"></script>
+</body>
+</html>

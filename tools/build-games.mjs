@@ -1,9 +1,6 @@
-// data/games.json の中身を index.html のゲーム一覧に書き込む。
+// data/games.json の中身を、index.html のゲーム一覧と venue/index.html（会場の画面用）に書き込む。
 //
-//   node tools/build-games.mjs                 一覧を作り直す
-//   node tools/build-games.mjs --import 別の.json
-//                                              別の JSON（title, handle, how_to_play, players, minutes,
-//                                              url, verified …）を data/games.json に取り込んでから作り直す
+//   node tools/build-games.mjs
 //
 // 外部のパッケージは使わない。Node 18 以上。
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -13,12 +10,21 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = join(ROOT, 'data', 'games.json');
 const PAGE = join(ROOT, 'index.html');
+const VENUE = join(ROOT, 'venue', 'index.html');
 const START = '<!-- games:start -->';
 const END = '<!-- games:end -->';
-// 取り込むときに data/games.json 側の値を残す項目（ここで書き足したもの）
-const LOCAL_FIELDS = ['credit_name', 'posted', 'improved', 'note'];
-const IMPROVED_FIELDS = ['how_to_play', 'players', 'minutes'];
-const IMPORT_FIELDS =['title', 'handle', 'how_to_play', 'players', 'minutes', 'url', 'source_url', 'verified'];
+
+const GROUPS = [
+  ['A', 'みんなで同時に遊ぶ'],
+  ['B', '交代で遊ぶ'],
+  ['C', '見て楽しむ・道具として使う']
+];
+const ACCESS = {
+  phone: 'スマホで遊べる（ログイン不要）',
+  login: 'Google にログインしたスマホ・PC で',
+  venue: '会場の画面で遊ぶ'
+};
+const HIDDEN_AUTHOR = '作者名は伏せています';
 
 function fail(msg) {
   console.error('エラー: ' + msg);
@@ -49,99 +55,94 @@ const esc = s => String(s)
 function checkGame(g, i) {
   const where = `${i + 1} 件目（${g && g.title ? g.title : '題名なし'}）`;
   if (!g || typeof g !== 'object') fail(`${where} がオブジェクトでない`);
-  for (const k of ['title', 'handle', 'how_to_play', 'url']) {
+  for (const k of ['title', 'how_to_play', 'url']) {
     if (typeof g[k] !== 'string' || !g[k].trim()) fail(`${where} の ${k} が空`);
   }
+  if (g.author !== null && (typeof g.author !== 'string' || !g.author.trim())) {
+    fail(`${where} の author は表示名か null（伏せる）にする`);
+  }
+  if (typeof g.author === 'string' && g.author.includes('_')) {
+    fail(`${where} の author に「_」がある。ハンドルの「_」より前だけを書く（大学名は出さない）`);
+  }
+  if (!GROUPS.some(([k]) => k === g.category)) fail(`${where} の category は A・B・C のどれか`);
+  if (!ACCESS[g.access]) fail(`${where} の access は phone・login・venue のどれか`);
   if (!/^https:\/\/[^\s"'<>]+$/.test(g.url)) fail(`${where} の url が https で始まらない: ${g.url}`);
   if (g.improved !== undefined && !/^games\/[a-z0-9-]+\/index\.html$/.test(g.improved)) {
     fail(`${where} の improved は games/英小文字/index.html の形にする: ${g.improved}`);
   }
-  if (g.posted !== undefined && !/^\d{4}\/\d{2}$/.test(g.posted)) fail(`${where} の posted は 2026/05 の形にする`);
 }
 
-const withUnit = (v, unit) => (typeof v === 'number' ? `${v}${unit}` : String(v));
-
 function renderGame(g) {
-  const credit = g.credit_name || g.handle;
-  const posted = g.posted ? `（${esc(g.posted)}）` : '';
-  const facts = [];
-  if (g.players !== undefined && g.players !== '') facts.push(`人数：${esc(withUnit(g.players, '人'))}`);
-  if (g.minutes !== undefined && g.minutes !== '') facts.push(`時間：${esc(withUnit(g.minutes, '分くらい'))}`);
   const lines = [
     '<article class="game">',
-    `  <h3>${esc(g.title)}</h3>`,
-    `  <p class="by">作：${esc(g.handle)}</p>`,
+    `  <h4>${esc(g.title)}</h4>`,
+    `  <p class="by">${g.author ? `作：${esc(g.author)}` : HIDDEN_AUTHOR}</p>`,
+    `  <p class="access access-${g.access}">${ACCESS[g.access]}</p>`,
     `  <p>${esc(g.how_to_play)}</p>`
   ];
+  const facts = [];
+  if (g.players) facts.push(`人数：${esc(g.players)}`);
+  if (g.minutes) facts.push(`時間：${esc(g.minutes)}`);
   if (facts.length) lines.push(`  <p class="facts">${facts.join('<br>')}</p>`);
-  // 当日版のあるものは、下の「原作：…」の行が投稿作品であることを示すので、この行は出さない
-  if (!g.improved) lines.push(`  <p class="origin">Gemini Challenge への投稿作品${posted}</p>`);
+  if (g.origin && !g.improved) lines.push(`  <p class="origin">${esc(g.origin)}</p>`);
   if (g.note) lines.push(`  <p class="note">${esc(g.note)}</p>`);
   lines.push('  <p class="play">');
   if (g.improved) {
     lines.push(`    <a class="btn" href="${esc(g.improved)}">当日版で遊ぶ</a>`);
     lines.push(`    <a class="btn sub" href="${esc(g.url)}">原作で遊ぶ</a>`);
   } else {
-    lines.push(`    <a class="btn" href="${esc(g.url)}">遊ぶ</a>`);
+    lines.push(`    <a class="btn" href="${esc(g.url)}">${g.category === 'C' ? '開く' : '遊ぶ'}</a>`);
   }
   lines.push('  </p>');
   if (g.improved) {
-    const label = g.posted ? `Gemini Challenge・${esc(g.posted)}` : 'Gemini Challenge';
-    lines.push(`  <p class="credit">原作：<a href="${esc(g.url)}">${esc(credit)} さん（${label}）</a>／当日用に表示を調整</p>`);
+    const where = g.origin_short ? `（${esc(g.origin_short)}）` : '';
+    const link = g.author ? `<a href="${esc(g.url)}">${esc(g.author)} さん${where}</a>` : `<a href="${esc(g.url)}">元のページ${where}</a>（${HIDDEN_AUTHOR}）`;
+    lines.push(`  <p class="credit">原作：${link}／当日用に表示を調整</p>`);
   }
   lines.push('</article>');
-  return lines.map(l => '      ' + l).join('\n');
+  return lines;
 }
 
-function importFrom(path, games) {
-  const incoming = readJson(path);
-  if (!Array.isArray(incoming)) fail(`${path} が配列でない`);
-  let added = 0, updated = 0, skipped = 0;
-  for (const item of incoming) {
-    if (!item || item.verified !== true) {
-      console.warn(`取り込まない（verified が true でない）: ${item && item.title}`);
-      skipped++;
-      continue;
-    }
-    if (item.runs_in_browser === false) {
-      console.warn(`取り込まない（ブラウザで動かない）: ${item.title}`);
-      skipped++;
-      continue;
-    }
-    const picked = {};
-    for (const k of IMPORT_FIELDS) if (item[k] !== undefined && item[k] !== null) picked[k] = item[k];
-    const same = games.find(g => g.url === picked.url || (picked.source_url && g.source_url === picked.source_url));
-    if (same) {
-      // 当日版を置いたものは、遊び方・人数・時間も当日版に合わせて書いてあるので残す
-      const keep = same.improved ? [...LOCAL_FIELDS, ...IMPROVED_FIELDS] : LOCAL_FIELDS;
-      for (const k of keep) if (same[k] !== undefined) picked[k] = same[k];
-      Object.keys(same).forEach(k => delete same[k]);
-      Object.assign(same, picked);
-      updated++;
-    } else {
-      games.push(picked);
-      added++;
-    }
+function renderList(games) {
+  const out = [];
+  for (const [key, label] of GROUPS) {
+    const list = games.filter(g => g.category === key);
+    if (!list.length) continue;
+    out.push(`<h3 class="group">${label}</h3>`);
+    for (const g of list) out.push(...renderGame(g));
   }
-  console.log(`取り込み: 追加 ${added}・更新 ${updated}・見送り ${skipped}`);
+  return out.map(l => '      ' + l).join('\n');
 }
 
-const args = process.argv.slice(2);
+// 会場の画面用ページに渡すもの（URL は当日版があればそちら）
+function venueData(games) {
+  return games.map(g => ({
+    title: g.title,
+    short: g.short || g.title.replace(/（[^）]*）$/, ''),
+    author: g.author,
+    category: g.category,
+    access: g.access,
+    url: g.improved || g.url,
+    improved: Boolean(g.improved),
+    score: Boolean(g.score),
+    pick: Boolean(g.pick)
+  }));
+}
+
+function replaceBetween(path, body) {
+  const page = readFileSync(path, 'utf8');
+  const a = page.indexOf(START);
+  const b = page.indexOf(END);
+  if (a < 0 || b < a) fail(`${path} に ${START} と ${END} が見つからない`);
+  writeFileSync(path, page.slice(0, a + START.length) + '\n' + body + '\n' + page.slice(b), 'utf8');
+}
+
 const games = readJson(DATA);
 if (!Array.isArray(games)) fail('data/games.json が配列でない');
-if (args[0] === '--import') {
-  if (!args[1]) fail('--import のあとに JSON のパスを書く');
-  importFrom(args[1], games);
-}
 games.forEach(checkGame);
-const shown = games.filter(g => g.verified !== false);
-if (args[0] === '--import') writeFileSync(DATA, JSON.stringify(games, null, 2) + '\n', 'utf8');
 
-const page = readFileSync(PAGE, 'utf8');
-const a = page.indexOf(START);
-const b = page.indexOf(END);
-if (a < 0 || b < a) fail(`index.html に ${START} と ${END} が見つからない`);
-const body = shown.map(renderGame).join('\n');
-const next = page.slice(0, a + START.length) + '\n' + body + '\n      ' + page.slice(b);
-writeFileSync(PAGE, next, 'utf8');
-console.log(`index.html にゲームを ${shown.length} 件書き込んだ`);
+replaceBetween(PAGE, renderList(games) + '\n      ');
+// JSON を script の中に置くので、「</」を崩しておく
+const json = JSON.stringify(venueData(games), null, 1).replace(/<\//g, '<\\/');
+replaceBetween(VENUE, `<script type="application/json" id="games-data">\n${json}\n</script>\n`);
+console.log(`index.html と venue/index.html にゲームを ${games.length} 件書き込んだ`);

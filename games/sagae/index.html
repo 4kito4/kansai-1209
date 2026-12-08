@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>さがえクエスト 〜さくらんぼの種飛ばし〜（当日版）</title>
+    <link rel="icon" href="data:,">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', 'Arial', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo', sans-serif;
+            background-color: #f4f4f4;
+        }
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        canvas {
+            background-color: #e0f7fa;
+            display: block;
+            border: 3px solid #00796b;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            flex-shrink: 1;
+        }
+        h1 {
+            color: #d32f2f;
+            font-size: 1.8em;
+            margin: 0 0 5px 0;
+        }
+        p {
+            margin: 0 0 10px 0;
+        }
+        h2, h3 {
+            margin: 5px 0;
+        }
+        /* ★変更: ゲームオーバーのUIを中央配置するためのコンテナ */
+        #game-over-overlay {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 101;
+            text-align: center;
+            padding: 30px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.25);
+        }
+        #game-over-message {
+            color: #d32f2f;
+            font-size: 2.5em;
+            margin: 0 0 20px 0;
+        }
+        #restart-button {
+            font-size: 1.3em;
+            padding: 15px 30px;
+            cursor: pointer;
+            border-radius: 8px;
+            border: none;
+            background-color: #5cb85c;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        #ranking-board {
+            display: none;
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 450px;
+            padding: 10px 20px 20px;
+            background-color: #fff8e1;
+            border: 3px solid #ffab40;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+        #ranking-list {
+            list-style-type: none;
+            padding: 0;
+            text-align: left;
+        }
+        #ranking-list li {
+            font-size: 1.1em;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        #ranking-list li:last-child {
+            border-bottom: none;
+        }
+        #ranking-list li .rank {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #d32f2f;
+            margin-right: 10px;
+            width: 25px;
+        }
+        #ranking-list li .score {
+            font-weight: bold;
+            flex-grow: 1;
+        }
+        #ranking-list li .date {
+            font-size: 0.8em;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5em; }
+            p { font-size: 0.9em; }
+            #ranking-list li { font-size: 1em; }
+        }
+
+        /* ここから当日用に足したもの */
+        /* 遊ぶ場所を、空いているところいっぱいに縦横の比（4:3）を保って広げる。大きさは JS で決める */
+        #canvas-box {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #canvas-box canvas { max-width: none; flex: none; }
+        #credit { margin: 6px 0 0; font-size: 0.8em; color: #555; text-align: center; }
+        #credit a { color: inherit; }
+        /* 横長の大きな画面（プロジェクター）では、飛距離と残り回数を大きく */
+        @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+            h2 { font-size: 2.2em; }
+            h3 { font-size: 1.5em; }
+            #credit { font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <h1>さがえクエスト 〜さくらんぼの種飛ばし〜</h1>
+        <p>画面タップかスペースキーでパワーを決めて飛ばそう！</p>
+        <div id="canvas-box"><canvas id="game-canvas" width="800" height="600"></canvas></div>
+
+        <h2>合計飛距離: <span id="total-distance">0.0</span> m</h2>
+        <h3>残り投てき回数: <span id="tries-left">3</span> 回</h3>
+        <p id="credit">原作：<a href="https://g.co/gemini/share/1886de120f78">Gemini の共有ページ</a>（作者名は伏せています）／当日用に表示を調整　<a href="../../index.html">まとめページにもどる</a></p>
+    </div>
+
+    <!-- ★変更: ゲームオーバーUIをコンテナ化 -->
+    <div id="game-over-overlay">
+        <h2 id="game-over-message">ゲーム終了！</h2>
+        <button id="restart-button">もう一度挑戦する</button>
+    </div>
+
+    <div id="ranking-board">
+        <h2>ランキング</h2>
+        <ol id="ranking-list">
+        </ol>
+    </div>
+
+
+    <script>
+        // --- ゲームの準備 ---
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        // 当日版：拡大して映すので、遊ぶ場所の大きさは canvas の画素数でなく、原作と同じ 800×600 で数える
+        const W = 800;
+        const H = 600;
+        const totalDistanceDisplay = document.getElementById('total-distance');
+        const triesLeftDisplay = document.getElementById('tries-left');
+        const gameOverOverlay = document.getElementById('game-over-overlay'); // ★オーバーレイを取得
+        const restartButton = document.getElementById('restart-button');
+        const rankingBoard = document.getElementById('ranking-board');
+        const rankingList = document.getElementById('ranking-list');
+
+        // --- ゲームの設定 ---
+        const groundHeight = 100;
+        const player = { x: 100, y: H - groundHeight, headRadius: 20, bodyHeight: 40, bodyWidth: 25 };
+        const gravity = 0.2;
+        const launchAngle = -Math.PI / 4;
+        const launchOffset = { x: 18, y: -55 };
+
+        // --- ゲームの状態を管理する変数 ---
+        let gameState = 'ready';
+        let seed = { x: 0, y: 0, vx: 0, vy: 0, radius: 5, isCritical: false };
+        let totalDistance = 0;
+        let triesLeft = 3;
+        let lastLandingX = null;
+        let camera = { x: 0 };
+        let powerMeter = { value: 0, direction: 1, speed: 2 };
+        let effectText = { text: "", alpha: 0, color: "red" };
+
+        // --- ランキング関連の関数 ---
+        function saveScore(score) {
+            const scores = JSON.parse(localStorage.getItem('sagaeQuestRanking') || '[]');
+            const date = new Date();
+            const dateString = `${date.getFullYear()}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getDate().toString().padStart(2, '0')}`;
+            scores.push({ score, date: dateString });
+            scores.sort((a, b) => b.score - a.score);
+            const topScores = scores.slice(0, 5);
+            localStorage.setItem('sagaeQuestRanking', JSON.stringify(topScores));
+        }
+
+        function displayRanking() {
+            const scores = JSON.parse(localStorage.getItem('sagaeQuestRanking') || '[]');
+            rankingList.innerHTML = '';
+            if (scores.length === 0) {
+                rankingList.innerHTML = '<li>まだ記録がありません。</li>';
+            } else {
+                scores.forEach((item, index) => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <span class="rank">${index + 1}.</span>
+                        <span class="score">${item.score.toFixed(1)} m</span>
+                        <span class="date">${item.date}</span>
+                    `;
+                    rankingList.appendChild(li);
+                });
+            }
+            rankingBoard.style.display = 'block';
+        }
+
+        // --- メインのゲームループ ---
+        // 原作の gameLoop のうち、1歩ぶん動かす部分
+        function gameStep() {
+            if (gameState === 'powering') {
+                powerMeter.value += powerMeter.speed * powerMeter.direction;
+                if (powerMeter.value > 100 || powerMeter.value < 0) {
+                    powerMeter.direction *= -1;
+                    powerMeter.value = Math.max(0, Math.min(100, powerMeter.value));
+                }
+            }
+            if (gameState === 'flying') {
+                seed.vy += gravity;
+                seed.x += seed.vx;
+                seed.y += seed.vy;
+                camera.x = Math.max(0, seed.x - W / 2);
+                if (seed.y + seed.radius > H - groundHeight) {
+                    gameState = 'landed';
+                    lastLandingX = seed.x;
+                    const distance = (seed.x - (player.x + launchOffset.x)) / 10;
+                    if (distance > 0) {
+                        totalDistance += distance;
+                        if (!seed.isCritical) {
+                            showReactionEffect(distance);
+                        }
+                    }
+                    triesLeft--;
+                    totalDistanceDisplay.textContent = totalDistance.toFixed(1);
+                    triesLeftDisplay.textContent = triesLeft;
+
+                    if (triesLeft <= 0) {
+                        gameState = 'gameover';
+                        gameOverOverlay.style.display = 'block'; // ★オーバーレイを表示
+                        saveScore(totalDistance);
+                        displayRanking();
+                    }
+                }
+            }
+            
+            if (effectText.alpha > 0) {
+                effectText.alpha -= 0.02;
+            }
+        }
+
+        // 当日版：画面の書き換えの速さ（60Hz・120Hz など）によらず、原作の 60Hz と同じ速さで進める
+        const STEP_MS = 1000 / 60;
+        const MAX_STEPS_PER_FRAME = 5;
+        const MAX_FRAME_MS = 250;
+        let lastTime = 0;
+        let stepAcc = 0;
+        function gameLoop(now) {
+            if (lastTime === 0) lastTime = now;
+            stepAcc += Math.min(now - lastTime, MAX_FRAME_MS);
+            lastTime = now;
+            let steps = 0;
+            // 1.5ms の余裕は、60Hz の画面で1コマに1歩ずつ進めるため（コマの間隔のゆれを吸収する）
+            while (stepAcc + 1.5 >= STEP_MS && steps < MAX_STEPS_PER_FRAME) {
+                gameStep();
+                stepAcc -= STEP_MS;
+                steps++;
+            }
+            if (steps === MAX_STEPS_PER_FRAME) stepAcc = 0;
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 当日版：空いているところいっぱいに 4:3 で広げ、画面の画素の細かさに合わせて描く
+        const canvasBox = document.getElementById('canvas-box');
+        function resize() {
+            const r = canvasBox.getBoundingClientRect();
+            const s = Math.max(0.2, Math.min(r.width / W, r.height / H));
+            const px = s * (window.devicePixelRatio || 1);
+            canvas.style.width = (W * s) + 'px';
+            canvas.style.height = (H * s) + 'px';
+            canvas.width = Math.round(W * px);
+            canvas.height = Math.round(H * px);
+            ctx.setTransform(px, 0, 0, px, 0, 0);
+        }
+        window.addEventListener('resize', resize);
+        
+        function showEffectText(text, color) {
+            effectText.text = text;
+            effectText.color = color;
+            effectText.alpha = 1.0;
+        }
+        
+        function showReactionEffect(distance) {
+            let reactionText = "";
+            let reactionColor = "#007bff";
+            if (distance < 10) {
+                reactionText = "あれれ？";
+            } else if (distance < 30) {
+                reactionText = "もうちょっと！";
+            } else if (distance < 60) {
+                reactionText = "ナイス！";
+            } else if (distance < 100) {
+                reactionText = "すごい！";
+                reactionColor = "#ffc107";
+            } else {
+                reactionText = "素晴らしい！";
+                reactionColor = "#28a745";
+            }
+            showEffectText(reactionText, reactionColor);
+        }
+
+        function drawPlayer() {
+            const headX = player.x;
+            const headY = player.y - player.bodyHeight - player.headRadius;
+            ctx.fillStyle = '#8d6e63';
+            ctx.beginPath();
+            ctx.rect(player.x - player.bodyWidth / 2, player.y - player.bodyHeight, player.bodyWidth, player.bodyHeight);
+            ctx.fill();
+            ctx.fillStyle = '#ffecb3';
+            ctx.beginPath();
+            ctx.arc(headX, headY, player.headRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#795548';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#3e2723';
+            ctx.beginPath();
+            ctx.arc(headX + 8, headY - 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // --- 描画関数 ---
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            ctx.save();
+            ctx.translate(-camera.x, 0);
+
+            // 地面とマーカー
+            ctx.fillStyle = '#689f38';
+            ctx.fillRect(0, H - groundHeight, 100000, groundHeight);
+            ctx.font = '14px sans-serif';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.textAlign = 'center';
+            for (let i = 100; i < 100000; i += 100) {
+                const markerX = player.x + i;
+                ctx.beginPath();
+                ctx.moveTo(markerX, H - groundHeight);
+                ctx.lineTo(markerX, H - groundHeight + 10);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.fillText(`${i / 10}m`, markerX, H - groundHeight + 25);
+            }
+
+            // 着地メジャー
+            if (lastLandingX !== null) {
+                 const distance = (lastLandingX - (player.x + launchOffset.x)) / 10;
+                if (distance > 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(lastLandingX, H - groundHeight);
+                    ctx.lineTo(lastLandingX, H - groundHeight - 20);
+                    ctx.strokeStyle = '#d32f2f';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    const text = `${distance.toFixed(1)} m`;
+                    ctx.font = 'bold 16px sans-serif';
+                    ctx.textAlign = 'center';
+                    const textX = (player.x + launchOffset.x) + (lastLandingX - (player.x + launchOffset.x)) / 2;
+                    const textY = H - groundHeight - 25;
+                    const textWidth = ctx.measureText(text).width;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.fillRect(textX - textWidth / 2 - 5, textY - 15, textWidth + 10, 22);
+                    ctx.fillStyle = '#333';
+                    ctx.fillText(text, textX, textY);
+                }
+            }
+
+            // プレイヤーを描画
+            drawPlayer();
+            
+            // 発射方向の矢印を描画
+            if (gameState === 'ready' || gameState === 'landed' || gameState === 'gameover') {
+                const startX = player.x + launchOffset.x;
+                const startY = player.y + launchOffset.y;
+                ctx.save();
+                ctx.beginPath();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.lineWidth = 2;
+                const arrowLength = 60;
+                const arrowEndX = startX + arrowLength * Math.cos(launchAngle);
+                const arrowEndY = startY + arrowLength * Math.sin(launchAngle);
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(arrowEndX, arrowEndY);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(arrowEndX, arrowEndY);
+                ctx.lineTo(arrowEndX - 10 * Math.cos(launchAngle - Math.PI / 6), arrowEndY - 10 * Math.sin(launchAngle - Math.PI / 6));
+                ctx.moveTo(arrowEndX, arrowEndY);
+                ctx.lineTo(arrowEndX - 10 * Math.cos(launchAngle + Math.PI / 6), arrowEndY - 10 * Math.sin(launchAngle + Math.PI / 6));
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 種
+            if (gameState === 'flying' || gameState === 'landed' || gameState === 'gameover') {
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(seed.x, seed.y, seed.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+
+            // パワーメーターの描画
+            if (gameState === 'powering') {
+                const barWidth = 250;
+                const barHeight = 25;
+                const barX = W / 2 - barWidth / 2;
+                const barY = 80;
+                const bgGradient = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
+                bgGradient.addColorStop(0, '#4caf50');
+                bgGradient.addColorStop(0.7, '#ffeb3b');
+                bgGradient.addColorStop(1, '#f44336');
+                ctx.fillStyle = bgGradient;
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+                
+                const criticalZoneWidth = barWidth * 0.0001;
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.fillRect(barX + barWidth - criticalZoneWidth, barY, criticalZoneWidth, barHeight);
+
+                const meterWidth = (powerMeter.value / 100) * barWidth;
+                ctx.fillStyle = `hsl(${(100 - powerMeter.value)}, 100%, 75%)`;
+                ctx.fillRect(barX, barY, meterWidth, barHeight);
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(barX, barY, barWidth, barHeight);
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillStyle = 'black';
+                ctx.textAlign = 'center';
+                ctx.fillText('POWER', barX + barWidth / 2, barY - 10);
+            }
+            
+            if (effectText.alpha > 0) {
+                ctx.save();
+                ctx.globalAlpha = effectText.alpha;
+                ctx.font = "bold 60px 'Impact', sans-serif";
+                ctx.fillStyle = effectText.color;
+                ctx.textAlign = "center";
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 4;
+                ctx.strokeText(effectText.text, W / 2, H / 2);
+                ctx.fillText(effectText.text, W / 2, H / 2);
+                ctx.restore();
+            }
+        }
+
+        // --- ゲームをリセットする関数 ---
+        function resetGame() {
+            totalDistance = 0;
+            triesLeft = 3;
+            lastLandingX = null;
+            camera.x = 0;
+            rankingBoard.style.display = 'none';
+            gameState = 'ready';
+            totalDistanceDisplay.textContent = '0.0';
+            triesLeftDisplay.textContent = triesLeft;
+            gameOverOverlay.style.display = 'none'; // ★オーバーレイを隠す
+        }
+
+        // --- 操作を処理する関数 ---
+        function handleAction(event) {
+            if (event) {
+                event.preventDefault();
+            }
+
+            if (gameState === 'gameover') return;
+
+            switch (gameState) {
+                case 'ready':
+                case 'landed':
+                    lastLandingX = null;
+                    camera.x = 0;
+                    rankingBoard.style.display = 'none';
+                    powerMeter.value = 0;
+                    powerMeter.direction = 1;
+                    gameState = 'powering';
+                    break;
+                case 'powering':
+                    let power = (powerMeter.value / 100) * 15;
+                    seed.isCritical = false;
+                    
+                    if (powerMeter.value >= 99.99 && Math.random() < 0.2) {
+                        const criticalMultiplier = Math.random() * 3 + 2;
+                        power *= criticalMultiplier;
+                        seed.isCritical = true;
+                        showEffectText("CRITICAL HIT!!", "red");
+                    }
+
+                    seed.x = player.x + launchOffset.x;
+                    seed.y = player.y + launchOffset.y;
+                    seed.vx = Math.cos(launchAngle) * power;
+                    seed.vy = Math.sin(launchAngle) * power;
+                    gameState = 'flying';
+                    break;
+            }
+        }
+
+        // --- イベントリスナー ---
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Enter') {
+                // 当日版：Enter でも操作できる。終わったあとは Enter / Space でもう一度
+                if (e.target.closest && e.target.closest('a, button')) return;
+                e.preventDefault();
+                if (gameState === 'gameover') {
+                    resetGame();
+                    return;
+                }
+                handleAction();
+            }
+        });
+        canvas.addEventListener('click', handleAction);
+        canvas.addEventListener('touchstart', handleAction);
+        restartButton.addEventListener('click', resetGame);
+
+        resize();
+        requestAnimationFrame(gameLoop);
+
+    </script>
+
+
+</body></html>
